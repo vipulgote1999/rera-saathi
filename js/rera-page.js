@@ -21,6 +21,7 @@ import {
 } from "./check-engine.js";
 import { sealReceipt as sealReceiptHash, verifyChain } from "./receipt.js";
 import { fetchIntegrityReport } from "./integrity.js";
+import { emi, formatINR } from "./calculators.js";
 import { initI18n } from "./i18n.js";
 
 const LS_PROJECTS = "reraSaathi.userProjects.v1";
@@ -130,6 +131,19 @@ export class ReraPage {
       } catch (error) {
         box.textContent = `Could not fetch the published files: ${error.message}`;
       }
+    });
+    $("#calc-btn")?.addEventListener("click", () => {
+      const out = $("#calc-result");
+      if (!out) return;
+      const r = emi($("#loan-amount")?.value, $("#loan-rate")?.value, $("#loan-years")?.value);
+      out.innerHTML = r
+        ? `<table><tbody>
+            <tr><th>Monthly EMI</th><td><strong>${formatINR(r.monthly)}</strong> × ${r.months} months</td></tr>
+            <tr><th>Total interest</th><td>${formatINR(r.totalInterest)}</td></tr>
+            <tr><th>Total payable</th><td>${formatINR(r.totalPayable)}</td></tr>
+          </tbody></table>
+          <p class="muted">Estimate only — your lender's sanctioned rate, fees and tenure govern the real loan.</p>`
+        : `<p role="alert">Please enter a loan amount above ₹0, a rate of 0% or more, and a tenure of at least a year.</p>`;
     });
     $("#complaint")?.addEventListener("click", async (e) => {
       if (e.target.closest("[data-action='print-page']")) {
@@ -420,7 +434,9 @@ export class ReraPage {
         <button type="button" data-action="seal">Seal this check as a receipt</button>
         <button type="button" data-action="ask-clause">Ask what a clause means</button>
         <button type="button" data-action="copy-summary">Copy summary</button>
+        <a class="button-link" href="https://inspectrera.com/projects?q=${encodeURIComponent(p.regNo)}" target="_blank" rel="noopener">Full record on InspectRERA ↗</a>
       </p>
+      <p class="muted">InspectRERA is an independent free public library covering 28 state RERA registers; the link opens its search for this registration number.</p>
       <p id="copy-summary-status" role="status"></p>
       <p class="muted">Questions for the promoter are built below from these findings. The assistant can explain any row — and, after you agree on a consent card, ask the Clause Desk peer site what an agreement clause means (clause topic only, never your documents).</p>`;
   }
