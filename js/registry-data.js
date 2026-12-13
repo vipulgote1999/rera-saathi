@@ -127,15 +127,18 @@ export const STATUS_LABELS = ["Active", "Active", "Completed", "Lapsed", "Abeyan
 
 /** Decode one snapshot tuple into a registry record. */
 export function decodeSnapshotRow(tuple, sourceLabel) {
-  const [regNo, name, promoter, statusCode, district, taluka, registeredOn, orig, prop, projectType, units] = tuple;
-  void units; // total_units kept in the tuple for provenance; checks don't use it
+  const [regNo, name, promoter, statusCode, district, taluka, registeredOn, orig, prop, projectType, units, pincode] = tuple;
   return {
     regNo,
     name,
     locality: taluka,
+    taluka: taluka ?? null,
+    pincode: pincode ?? null,
     district,
     promoter: promoter || null,
     status: STATUS_LABELS[statusCode] ?? "Unknown",
+    statusCode: typeof statusCode === "number" ? statusCode : null,
+    units: typeof units === "number" ? units : null,
     registeredOn: registeredOn ?? null,
     completionOriginal: orig ?? null,
     completionRevised: prop ?? null,
