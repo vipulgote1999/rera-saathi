@@ -114,6 +114,13 @@ Otari default (all three), 8 actions (FactGate and us).
     function.* there). Passes 9/9 on both our sites (local + live) and
     audits third-party sites usefully (FactGate: 8 PASS / 1 WARN).
 
+## Round 11 (done)
+
+28. GitHub Actions CI (unit tests + both conformance builds on push/PR) —
+    first run green. Audit tool validated against three third-party sites
+    (FactGate, Agent Atlas pass with accurate WARNs; lapsed Deadline Desk
+    correctly FAILs).
+
 ## Remaining queue
 
 - Host the MCP server (needs the entrant's chosen host account) → then flip
