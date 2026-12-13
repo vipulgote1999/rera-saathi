@@ -305,6 +305,23 @@ try {
   }
   check("locality pulse counts Haveli projects", pulseText.includes("project(s) in snapshot"));
   check("locality pulse includes delay definitions", /extended/i.test(pulseText) && /overdue/i.test(pulseText));
+
+  // --- Scenario 8: ASR area guidance (check results + lookup UI) ---
+  await send("Page.navigate", { url: "http://127.0.0.1:8095/?scenario=asr&project=P52100080148" });
+  let guidanceText = "";
+  for (let i = 0; i < 16; i++) {
+    await sleep(1200);
+    guidanceText = (await evalJs("document.querySelector('#check-results')?.innerText || ''")) ?? "";
+    if (guidanceText.includes("Official guidance value (ASR")) break;
+  }
+  check("check results show ASR guidance for KK area", guidanceText.includes("Official guidance value (ASR") && /Borhadewadi|Moshi/.test(guidanceText));
+  check("guidance labelled not-market-price", guidanceText.includes("not a market price"));
+  await evalJs("document.querySelector('#asr-area')?.focus()");
+  await send("Input.insertText", { text: "Wakad" });
+  await evalJs("document.querySelector('#asr-btn')?.click()");
+  await sleep(800);
+  const asrText = (await evalJs("document.querySelector('#asr-result')?.innerText || ''")) ?? "";
+  check("ASR lookup renders Wakad guidance range", asrText.includes("Wakad") && asrText.includes("/sq ft"));
   ws.close();
 } catch (error) {
   console.error("E2E harness error:", error);
