@@ -51,10 +51,20 @@ Otari default (all three), 8 actions (FactGate and us).
     promoter extraction + date-format variants in parser; PWA manifest.
 13. Seal-receipt Maestro flow (local + live); CDP-verified verify status text.
 
+## Round 3 (done)
+
+14. Signed release APK installed + launched on emulator (screenshot evidence).
+15. Full assistant-chat E2E with zero keys: `tests/e2e-mock-chat.mjs` drives
+    headless Chrome against a throwaway `browser://mock` fixture — consent
+    cards gate peer calls, website actions execute, mock summary is grounded
+    in real tool output. All pass, exit 0; prod manifest untouched.
+16. Compare-table screenshot for the gallery (`docs/shots/web-compare.png`).
+
 ## Remaining queue
 
 - Host the MCP server (needs the entrant's chosen host account) → then flip
   `agent_mcp.available` and add the MCP descriptor to the network (steps in
   `mcp/README.md`).
-- Signed-APK on-emulator launch capture (interrupted twice by host restarts).
 - Upstream PR cognizant-ai-labs/agentic-web#207 — OPEN, awaiting maintainer.
+- User-only submission steps (video, Devpost form, Otari claim, KK record
+  decision) — see `docs/SUBMISSION.md`.
