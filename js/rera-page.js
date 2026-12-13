@@ -7,6 +7,9 @@ import {
   SNAPSHOT_NOTE,
   findIn,
   searchSnapshot,
+  loadSnapshot,
+  mergedProjects,
+  getSnapshotMeta,
 } from "./registry-data.js";
 import {
   runChecks,
@@ -82,7 +85,7 @@ export class ReraPage {
     $("#project-search")?.addEventListener("input", (e) => this.renderSearch(e.target.value));
     $("#project-results")?.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-regno]");
-      if (btn) this.checkProject(btn.dataset.regno);
+      if (btn) this.checkProject(btn.dataset.regno, { scroll: true });
     });
     $("#check-results")?.addEventListener("click", (e) => {
       if (e.target.closest("[data-action='copy-summary']")) this.copySummary();
@@ -117,7 +120,7 @@ export class ReraPage {
     $("#compare-btn")?.addEventListener("click", () => {
       const a = $("#compare-a")?.value;
       const b = $("#compare-b")?.value;
-      this.renderCompare(a, b);
+      this.renderCompare(a, b, { scroll: true });
     });
     $("#integrity-btn")?.addEventListener("click", async () => {
       const box = $("#integrity-results");
@@ -178,23 +181,36 @@ export class ReraPage {
     this.fillCompareSelects();
     this.renderSearch("");
     this.renderReceipts();
-    // Shareable deep links: ?project=<regNo> and ?compare=<regNoA>,<regNoB>
+    // Lazy expanded snapshot (Pune district, CC BY 4.0): loads once in the
+    // background; search/compare refresh when it lands. Deep links resolve
+    // immediately against built-ins, and again after the snapshot lands
+    // only if still unresolved (so snapshot-only registrations work too).
     const deep = regNoFromSearch(this.doc.location?.search ?? "");
-    if (deep.compare) {
-      const [a, b] = deep.compare;
-      const selA = this.doc.querySelector("#compare-a");
-      const selB = this.doc.querySelector("#compare-b");
-      if (selA) selA.value = a;
-      if (selB) selB.value = b;
-      this.renderCompare(a, b);
-    }
-    if (deep.project) this.checkProject(deep.project);
+    const tryDeep = () => {
+      if (deep.compare && !this.doc.querySelector("#compare-results table")) {
+        const [a, b] = deep.compare;
+        const selA = this.doc.querySelector("#compare-a");
+        const selB = this.doc.querySelector("#compare-b");
+        if (selA) selA.value = a;
+        if (selB) selB.value = b;
+        this.renderCompare(a, b, { scroll: true });
+      }
+      if (deep.project && this.selectedRegNo !== deep.project) this.checkProject(deep.project, { scroll: true });
+    };
+    tryDeep();
+    loadSnapshot().then(() => {
+      this.fillCompareSelects();
+      const q = this.doc.querySelector("#project-search")?.value ?? "";
+      this.renderSearch(q);
+      tryDeep();
+    });
     return this;
   }
 
   allProjects() {
     const byReg = new Map();
-    for (const p of [...PROJECTS, ...this.userProjects]) byReg.set(p.regNo, p);
+    // Built-ins + lazy snapshot first (built-ins win), visitor-pasted last (wins).
+    for (const p of [...mergedProjects(), ...this.userProjects]) byReg.set(p.regNo, p);
     return [...byReg.values()];
   }
 
@@ -217,13 +233,20 @@ export class ReraPage {
   }
 
   readState() {
+    const all = this.allProjects();
+    const LIMIT = 120;
     return {
       snapshotNote: SNAPSHOT_NOTE,
       today: todayISO(),
       ok: true,
-      projects: this.allProjects().map((p) => this.projectSummary(p)),
+      projectsTotal: all.length,
+      projectsTruncated: all.length > LIMIT,
+      projects: all.slice(0, LIMIT).map((p) => this.projectSummary(p)),
       selectedRegNo: this.selectedRegNo,
       receipts: this.receipts.length,
+      expandedSnapshot: getSnapshotMeta()
+        ? { districts: getSnapshotMeta().districts, count: getSnapshotMeta().count, asOf: getSnapshotMeta().asOf, license: getSnapshotMeta().license }
+        : null,
       clauseDesk: {
         label: "Clause Desk (agreement explainer peer site)",
         url: "https://vipulgote1999.github.io/rera-saathi/peer/clause_desk",
@@ -235,10 +258,15 @@ export class ReraPage {
 
   searchProjects(text) {
     const hits = searchSnapshot(this.allProjects(), text ?? "");
-    return { ok: true, count: hits.length, projects: hits.map((p) => this.projectSummary(p)) };
+    return {
+      ok: true,
+      count: hits.length,
+      truncated: hits.length > 200,
+      projects: hits.slice(0, 200).map((p) => this.projectSummary(p)),
+    };
   }
 
-  checkProject(regNo) {
+  checkProject(regNo, opts = {}) {
     const p = findIn(this.allProjects(), regNo);
     if (!p) return { ok: false, reason: `No project record matches "${regNo}". Search the snapshot or paste its registry text.` };
     const findings = runChecks(p, todayISO());
@@ -259,6 +287,7 @@ export class ReraPage {
       saveJSON(LS_QUESTIONS, this.questions);
     }
     this.renderCheck(p, findings);
+    if (opts.scroll) this.doc.querySelector("#check-results")?.scrollIntoView({ block: "start" });
     this.renderComplaint(p, findings);
     this.renderQuestions(p.regNo);
     const search = this.doc.querySelector("#project-search");
@@ -395,16 +424,22 @@ export class ReraPage {
     const box = this.doc.querySelector("#project-results");
     if (!box) return;
     const hits = searchSnapshot(this.allProjects(), text);
+    // Cap DOM nodes: with the expanded snapshot a blank query matches
+    // ~13k projects — render the first page and say how to narrow.
+    const LIMIT = 50;
+    const shown = hits.slice(0, LIMIT);
     box.replaceChildren(
-      ...hits.map((p) =>
+      ...shown.map((p) =>
         el(`<li><button type="button" data-regno="${p.regNo}" class="project-hit">
           <strong>${p.name}</strong>
-          <span>${p.regNo} · ${p.locality}, ${p.district} · ${p.status ?? "status unknown"}${p.demo ? " · DEMO record" : ""}</span>
+          <span>${p.regNo} · ${p.locality}, ${p.district} · ${p.status ?? "status unknown"}${p.demo ? " · DEMO record" : ""}${p.expanded ? " · snapshot" : ""}</span>
         </button></li>`),
       ),
     );
     if (hits.length === 0) {
       box.append(el(`<li class="empty">No snapshot record matches. Paste registry-page text below to check any real project — it stays in this tab.</li>`));
+    } else if (hits.length > LIMIT) {
+      box.append(el(`<li class="empty">${hits.length.toLocaleString("en-IN")} matches — showing first ${LIMIT}. Type a name, locality or registration number to narrow.</li>`));
     }
   }
 
@@ -442,24 +477,30 @@ export class ReraPage {
   }
 
   fillCompareSelects() {
+    // Cap option count: a 13k-option <select> is hostile on mobile and
+    // explodes accessibility-tree snapshots. Built-ins + visitor projects
+    // always included; snapshot rows beyond the cap stay reachable via
+    // search and deep links (compare renders from registration numbers).
+    const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    const all = this.allProjects();
+    const capped = [
+      ...all.slice(0, 205),
+      ...this.userProjects.filter((u) => !all.slice(0, 205).some((p) => p.regNo === u.regNo)),
+    ];
+    const html = capped
+      .map((p) => `<option value="${esc(p.regNo)}">${esc(p.name)} (${esc(p.regNo)})</option>`)
+      .join("");
     for (const id of ["#compare-a", "#compare-b"]) {
       const sel = this.doc.querySelector(id);
       if (!sel) continue;
-      sel.replaceChildren(
-        ...this.allProjects().map((p) => {
-          const o = sel.ownerDocument.createElement("option");
-          o.value = p.regNo;
-          o.textContent = `${p.name} (${p.regNo})`;
-          return o;
-        }),
-      );
+      sel.innerHTML = html;
     }
     const a = this.doc.querySelector("#compare-a");
     const b = this.doc.querySelector("#compare-b");
     if (a && b && b.value === a.value) b.selectedIndex = Math.min(1, b.options.length - 1);
   }
 
-  renderCompare(regA, regB) {
+  renderCompare(regA, regB, opts = {}) {
     const box = this.doc.querySelector("#compare-results");
     const a = findIn(this.allProjects(), regA);
     const b = findIn(this.allProjects(), regB);
@@ -471,6 +512,7 @@ export class ReraPage {
       .join("");
     box.innerHTML = `<table><thead><tr><th></th><th>${a.name}</th><th>${b.name}</th></tr></thead><tbody>${rows}</tbody></table>
       <p class="muted">Different values are highlighted. Comparison shows registry facts side by side — it does not rank or recommend.</p>`;
+    if (opts.scroll) box.scrollIntoView({ block: "start" });
   }
 
   humanCode(code) {
