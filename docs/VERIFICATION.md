@@ -16,7 +16,9 @@ Every claim below was produced by executing the named command/flow in this repo.
 | Live endpoints | curl status sweep | 200 for `/`, `agent-manifest.json`, `rera_saathi.network.json`, `links.json`, `.well-known/agent-card.json`, `.well-known/nsdeploy.json`, `/peer/` equivalents, both `bridge/action-bridge.html` (`.nojekyll` fix included) |
 | Browser inspection | Playwright + Maestro Chromium hierarchy | Assistant boots: 8 website actions listed, partner networks Clause Desk (prod + local) shown in "Agents working for you", key-required guidance correct, zero-key workbench unaffected |
 
-| Lighthouse (local site) | `npx lighthouse http://127.0.0.1:8090/ --only-categories=accessibility,best-practices` | **Accessibility 100, Best Practices 100**, zero failing binary audits (automated subset only — not a full WCAG conformance claim) |
+| Lighthouse (local site) | `npx lighthouse http://127.0.0.1:8090/ --only-categories=accessibility,best-practices,performance,seo` | **Accessibility 100, Best Practices 100, Performance 100, SEO 100** (localhost simulation; only advisory: bf-cache). Automated subset only — not a full WCAG conformance claim |
+| Seal receipt E2E | Maestro `web-seal.yaml` + CDP browser drive | Seal renders "Receipt 1" in UI (Maestro flow passes); CDP drive of the same browser path: verify status reads `Chain verified: 1 receipt(s), no tampering detected` |
+| Android release signing | `apksigner sign` + `verify --print-certs` on release APK with throwaway keystore (outside repo) | Signature valid, signer certificate printed; real signing steps in `android/README.md` |
 
 Screenshots: `docs/shots/web-home.png`, `docs/shots/web-check.png`, `docs/shots/web-check-timeline.png`, `docs/shots/web-hindi.png`, `docs/shots/android-app.png`. Improvement-round method + competitor RE findings: `docs/IMPROVEMENTS.md`.
 
