@@ -326,3 +326,81 @@ export function parseRegistryText(text) {
     source: { label: "Text pasted by you from MahaRERA", url: "https://maharera.maha.gov.in/" },
   };
 }
+
+/**
+ * Draft a MahaRERA complaint outline from deterministic findings.
+ * Facts only (from the record provided), with [bracketed] buyer placeholders.
+ * General information — not legal advice, and no allegations beyond the
+ * register facts.
+ */
+export function buildComplaintDraft(project, findings, todayISO) {
+  const list = Array.isArray(findings) ? findings : [];
+  const ext = list.find((f) => f.code === "completion_extended");
+  const lines = [
+    "To,",
+    "The Maharashtra Real Estate Regulatory Authority (MahaRERA)",
+    "",
+    `Subject: Complaint regarding project ${project.name} (${project.regNo})` +
+      (ext ? " — completion date extension on the public register" : ""),
+    "",
+    "Respected Sir/Madam,",
+    "",
+    "I, [Your full name], [residing at ...], [allottee / prospective allottee of Unit No. ...], submit this complaint and request that the Authority take it on record and direct the promoter to clarify the following facts from the public register:",
+    "",
+    "Facts from the public register:",
+    `- Project: ${project.name} (${project.regNo}), ${project.locality}, ${project.district}`,
+    `- Promoter: ${project.promoter ?? "[as per MahaRERA registration]"}`,
+    `- Registration date: ${fmtDMY(project.registeredOn)}; status shown: ${project.status ?? "unknown"}`,
+    `- Proposed completion: ${fmtDMY(project.completionOriginal)} (original) -> ${fmtDMY(project.completionRevised)} (revised)`,
+  ];
+  if (ext) {
+    lines.push(
+      `- The proposed completion date was extended by ${ext.evidence.monthsAdded} months (from ${ext.evidence.original} to ${ext.evidence.revised}).`,
+    );
+  }
+  if (list.length === 0) {
+    lines.push("- No findings: on the record provided, no extension, overdue date, penalty or status note applies. [If your grievance is different, state it here.]");
+  } else {
+    for (const f of list) {
+      if (f.code === "completion_extended") continue;
+      const ev = Object.entries(f.evidence ?? {}).map(([k, v]) => `${k}=${v}`).join(", ");
+      lines.push(`- ${f.title}${ev ? ` (${ev})` : ""} — source: ${f.source ?? "project record"}`);
+    }
+  }
+  lines.push(
+    "",
+    "Prayer / clarifications sought:",
+    "1. Direct the promoter to state the reason recorded for the above and the current construction status.",
+    "2. Confirm the possession date and the interest/compensation applicable if that date is missed, as per my agreement and the Act.",
+    "3. Pass such other orders as deemed fit.",
+    "",
+    "Documents I will attach: [agreement for sale / booking form], [payment receipts], [correspondence with the promoter], [copy of the MahaRERA registration page relied on].",
+    "",
+    `[Signature]  [Your full name]  [Phone]  [Email]  Date: ${todayISO}`,
+    "",
+    "— Draft prepared with RERA Saathi from public registry facts on " +
+      `${todayISO}. General information, not legal advice. Verify and file online at maharera.maha.gov.in (Complaint Filing under Registered Project).`,
+  );
+  return lines.join("\n");
+}
+
+/**
+ * Diff two check snapshots for the same project (watchlist "what changed").
+ * Returns null when there is no usable previous snapshot for this project.
+ */
+export function diffCheckSnapshots(prev, curr) {
+  if (!prev || !curr || prev.regNo !== curr.regNo) return null;
+  const byCode = (snap) => new Map((snap.findings ?? []).map((f) => [f.code, f.evidence ?? {}]));
+  const a = byCode(prev);
+  const b = byCode(curr);
+  const added = [...b.keys()].filter((c) => !a.has(c));
+  const removed = [...a.keys()].filter((c) => !b.has(c));
+  const changed = [];
+  let unchanged = 0;
+  for (const [code, ev] of b) {
+    if (!a.has(code)) continue;
+    if (JSON.stringify(ev) === JSON.stringify(a.get(code))) unchanged += 1;
+    else changed.push({ code, from: a.get(code), to: ev });
+  }
+  return { added, removed, changed, unchanged, previousCheckedOn: prev.checkedOn ?? null };
+}
