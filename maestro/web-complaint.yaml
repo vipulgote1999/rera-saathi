@@ -1,0 +1,13 @@
+name: "Complaint draft builds from check findings after deep-link check"
+url: ${SITE_URL}
+---
+- openLink: ${SITE_URL}?project=P52100080148#complaint
+- tapOn: "English"
+- assertVisible: "Draft a MahaRERA complaint"
+- scrollUntilVisible:
+    element: "Copy complaint draft"
+    direction: DOWN
+    timeout: 12000
+    visibilityPercentage: 50
+- assertVisible: "Copy complaint draft"
+- assertVisible: "Print this report"
