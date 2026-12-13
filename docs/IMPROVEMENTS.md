@@ -99,6 +99,12 @@ Otari default (all three), 8 actions (FactGate and us).
     previously only reachable via a real LLM call.
 25. README hero screenshot (check + timeline) for skim readers/judges.
 
+## Round 9 (done)
+
+26. Mock-chat harness scenario 4 (manual UI, no LLM): seal → stored hash,
+    export-download blob verified byte-identical to the stored receipt,
+    edited questions persist across reload. Maestro suite now 9 flows.
+
 ## Remaining queue
 
 - Host the MCP server (needs the entrant's chosen host account) → then flip
