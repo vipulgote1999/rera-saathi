@@ -306,6 +306,10 @@ export function parseRegistryText(text) {
     name: name.replace(/\s+/g, " ").trim(),
     locality: grab(/Village\s+([A-Za-z ]{2,40})/i) ?? "Unknown locality",
     district: grab(/District\s+([A-Za-z ]{2,40})/i) ?? "Unknown district",
+    planningAuthority:
+      grab(/Planning Authority\s+([A-Za-z][A-Za-z .&-]{1,60}?)(?=\s+(?:Final Plot|Total Land|Land Area|Full Name)\b|\n\s*\n|$)/i) ??
+      grab(/Planning Authority\s*:\s*([A-Za-z][A-Za-z .&-]{1,60})/i) ??
+      null,
     promoter: (() => {
       const org =
         grab(/Organization Name\s+([A-Za-z0-9 .&'-]{3,80}?)(?=\s+(?:PAN|Address|Organization Type)\b)/i) ??
