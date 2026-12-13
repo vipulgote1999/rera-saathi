@@ -1,0 +1,32 @@
+{
+  "name": "RERA Saathi",
+  "description": "Checks MahaRERA projects from public registry facts: completion extensions, possession timing, status notes, promoter questions, and sealed receipts. Browser-run agent network; a calling site's runtime may load it after visitor consent.",
+  "url": "https://vipulgote1999.github.io/rera-saathi/rera_saathi",
+  "version": "1.0.0",
+  "protocolVersion": "0.3.0",
+  "preferredTransport": "HTTP+JSON",
+  "capabilities": { "streaming": false, "pushNotifications": false },
+  "defaultInputModes": ["text/plain"],
+  "defaultOutputModes": ["text/plain"],
+  "skills": [
+    {
+      "id": "search_projects",
+      "name": "Search the public registry snapshot",
+      "description": "Find built-in snapshot projects by name, locality, promoter, or registration number.",
+      "tags": ["maharera", "registry", "search"]
+    },
+    {
+      "id": "check_project",
+      "name": "Run deterministic registry checks",
+      "description": "Completion extension months, overdue or near possession, registration age, penalty-on-record, status notes — each with evidence values and source. No score or verdict.",
+      "tags": ["maharera", "due-diligence", "evidence"]
+    }
+  ],
+  "additionalInterfaces": [
+    {
+      "transport": "OPEN_AGENTIC_WEB",
+      "url": "https://vipulgote1999.github.io/rera-saathi/agent-manifest.json",
+      "description": "Open Agentic Web (MVP Profile 0.3) manifest for rera_saathi; load the network in the caller's browser runtime after visitor consent."
+    }
+  ]
+}
