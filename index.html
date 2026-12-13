@@ -110,6 +110,18 @@
       </div>
       <p><button type="button" id="persqft-btn">Compute ₹/sq ft</button></p>
       <div id="persqft-result" aria-live="polite"><p class="muted">Not computed yet.</p></div>
+      <h3 data-i18n="trend.heading">City price trend (NHB RESIDEX)</h3>
+      <p class="muted">Official quarterly house-price index (base 2024-25 = 100) from housing-finance valuations.
+      A city trend benchmark — not any project's price. Data: NHB RESIDEX, fetched Dec 2026.</p>
+      <label>City <select id="trend-city"></select></label>
+      <p><button type="button" id="trend-btn">Show city trend</button></p>
+      <div id="trend-result" aria-live="polite"><p class="muted">Not shown yet.</p></div>
+      <h3 data-i18n="asr.heading">Area guidance values (Ready Reckoner)</h3>
+      <p class="muted">Official ASR guidance rates (₹/sqm, converted to ₹/sq ft) for curated Pune areas —
+      the government's stamp-duty benchmark, <strong>not</strong> a market price. Source: Dept. of Registration &amp; Stamps, Maharashtra (eASR).</p>
+      <label>Area <input id="asr-area" type="search" placeholder="e.g. Moshi, Wakad, Baner" autocomplete="off"></label>
+      <p><button type="button" id="asr-btn">Show guidance value</button></p>
+      <div id="asr-result" aria-live="polite"><p class="muted">Not shown yet. Covered: Moshi, Borhadewadi, Undri, Baner, Kharadi, Wakad.</p></div>
     </section>
 
     <section id="questions" aria-labelledby="questions-heading">
