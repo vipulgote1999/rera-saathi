@@ -56,6 +56,14 @@ Proposed Completion Date (Original) 31/12/2028 Proposed Completion Date (Revised
   assert.equal(r.completionRevised, "2029-06-30");
 });
 
+test("parseRegistryText extracts promoter organisation when present, else null", () => {
+  const withOrg = `Organization Name Vrunda Skyscrapers PAN Number xxxxxx801C
+Registration Number : P52100080148 Project Status Active`;
+  assert.equal(parseRegistryText(withOrg).promoter, "Vrunda Skyscrapers");
+  const without = `Registration Number : P52100080148 Project Status Active`;
+  assert.equal(parseRegistryText(without).promoter, null);
+});
+
 test("regNoFromSearch parses project and compare params, rejects garbage", () => {
   assert.deepEqual(regNoFromSearch("?project=P52100080148"), { project: "P52100080148", compare: null });
   assert.deepEqual(regNoFromSearch("?compare=P52100080148,P52100070001"), {
