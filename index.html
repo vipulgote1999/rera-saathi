@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RERA Saathi — Check a MahaRERA project before you book</title>
+  <meta name="description" content="Check a Maharashtra RERA registration in plain words: deterministic registry checks, promoter questions, sealed receipts, and an assistant on your own AI key. No score, no verdict — evidence with sources.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="assistant.css">
+  <script type="module" src="js/app.js"></script>
+  <script type="module" src="site.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">✓</span> RERA&nbsp;Saathi</div>
+    <nav aria-label="Page">
+      <a href="#check">Check a project</a>
+      <a href="#add">Paste registry text</a>
+      <a href="#compare">Compare</a>
+      <a href="#assistant">Ask the assistant</a>
+      <a href="#receipts">Receipts</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="hero-heading">
+      <h1 id="hero-heading">Before you book, read what the registry actually says.</h1>
+      <p>MahaRERA pages bury two dates that matter — the <strong>original</strong> and the
+      <strong>revised</strong> completion date — inside dense PDFs. RERA Saathi pulls them out,
+      computes the difference in code, and shows you the evidence rows with their source.
+      No score. No verdict. Just the facts a buyer should ask about.</p>
+      <p class="trust">Your pasted documents never leave this tab. The assistant runs
+      on <em>your</em> AI key, chosen by you below.</p>
+      <div class="steps" role="list">
+        <div role="listitem"><strong>1 · Find</strong><span>Search the snapshot, or paste any project’s registry text.</span></div>
+        <div role="listitem"><strong>2 · Check</strong><span>Code computes extensions, overdue dates and status notes.</span></div>
+        <div role="listitem"><strong>3 · Ask</strong><span>Promoter questions are drafted for you; seal a receipt of the evidence.</span></div>
+      </div>
+    </section>
+
+    <section id="check" aria-labelledby="check-heading">
+      <h2 id="check-heading">Check a project</h2>
+      <label for="project-search">Project name, locality, or registration number</label>
+      <input id="project-search" type="search" placeholder="Try P52100080148 or KK Tathastu" autocomplete="off">
+      <ul id="project-results" class="project-results" aria-live="polite"></ul>
+      <div id="check-results" aria-live="polite">
+        <p class="muted">Pick a project above to see its evidence rows.</p>
+      </div>
+    </section>
+
+    <section id="add" aria-labelledby="add-heading">
+      <h2 id="add-heading">Check any real project: paste its registry text</h2>
+      <p>Open the project on <a href="https://maharera.maha.gov.in/" target="_blank" rel="noopener">maharera.maha.gov.in</a>,
+      copy the project-details text, and paste it here. It is parsed <strong>locally in your browser</strong> —
+      nothing is uploaded, and fields the text does not show stay blank rather than guessed.</p>
+      <label for="registry-text">Registry page text</label>
+      <textarea id="registry-text" rows="6" placeholder="Registration Number : P5…  Project Status …  Proposed Completion Date (Original) …"></textarea>
+      <p><button type="button" id="parse-btn">Parse and check this project</button></p>
+      <p id="parse-status" role="status"></p>
+    </section>
+
+    <section id="compare" aria-labelledby="compare-heading">
+      <h2 id="compare-heading">Compare two projects</h2>
+      <div class="compare-controls">
+        <label>Project A <select id="compare-a"></select></label>
+        <label>Project B <select id="compare-b"></select></label>
+        <button type="button" id="compare-btn">Compare</button>
+      </div>
+      <div id="compare-results"><p class="muted">Registry facts side by side. Differences are highlighted; nothing is ranked.</p></div>
+    </section>
+
+    <section id="questions" aria-labelledby="questions-heading">
+      <h2 id="questions-heading">Questions to ask the promoter</h2>
+      <div id="question-list"><p class="muted">Run a check first — questions are drafted from its findings.</p></div>
+    </section>
+
+    <section id="receipts" aria-labelledby="receipts-heading">
+      <h2 id="receipts-heading">Sealed check receipts</h2>
+      <p>Sealing binds the exact findings shown into a SHA-256 hash chain in this tab.
+      Tamper with any receipt and verification fails.</p>
+      <ul id="receipt-list"></ul>
+      <p class="actions">
+        <button type="button" data-action="verify" id="verify-btn">Verify chain</button>
+        <button type="button" data-action="export" id="export-btn">Export receipts (JSON)</button>
+      </p>
+      <p id="receipt-verify-status" role="status"></p>
+    </section>
+
+    <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+      <h2 id="assistant-heading">Ask RERA Saathi</h2>
+      <p>The assistant explains evidence rows in plain words, drafts follow-ups, and — only
+      after you agree on a consent card — asks the Clause Desk peer site what an agreement
+      clause means. It sends the clause topic only, never your name or documents.
+      Sealing a receipt or saving questions always asks you first.</p>
+      <p class="assistant-note">Your messages go to the LLM provider you choose in the settings below.
+      The workbench above needs no key and works without the assistant.</p>
+      <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p><strong>General information only — not legal advice.</strong> Findings are computed from the
+    record shown and carry their source; verify anything that matters on
+    <a href="https://maharera.maha.gov.in/" target="_blank" rel="noopener">maharera.maha.gov.in</a>.
+    Demo rows are labelled DEMO. An “no findings” result is not a promise about a project.</p>
+    <p>RERA Saathi is an open agentic website: it publishes
+    <a href="agent-manifest.json">agent-manifest.json</a> and its agent network as JSON, runs them
+    in your browser, and can be called by other agentic sites. Built for the Open Agentic Web Challenge.</p>
+  </footer>
+</body>
+</html>
