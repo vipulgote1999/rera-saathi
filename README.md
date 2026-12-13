@@ -36,6 +36,8 @@ extension, an overdue possession date, or a non-Active status before signing. RE
 
 Live: https://vipulgote1999.github.io/rera-saathi/ · Peer: https://vipulgote1999.github.io/rera-saathi/peer/
 
+![Check results for KK Tathastu: extension finding with evidence and completion timeline](docs/shots/web-check-timeline.png)
+
 ## Run locally
 
 ```bash
