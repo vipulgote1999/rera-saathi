@@ -16,6 +16,8 @@ import {
   completionTimeline,
   summaryText,
   regNoFromSearch,
+  buildComplaintDraft,
+  diffCheckSnapshots,
 } from "./check-engine.js";
 import { sealReceipt as sealReceiptHash, verifyChain } from "./receipt.js";
 import { fetchIntegrityReport } from "./integrity.js";
@@ -24,6 +26,7 @@ import { initI18n } from "./i18n.js";
 const LS_PROJECTS = "reraSaathi.userProjects.v1";
 const LS_QUESTIONS = "reraSaathi.questions.v1";
 const LS_RECEIPTS = "reraSaathi.receipts.v1";
+const LS_HISTORY = "reraSaathi.checkHistory.v1";
 
 function todayISO() {
   return new Date().toISOString().slice(0, 10);
@@ -66,6 +69,8 @@ export class ReraPage {
     this.userProjects = loadJSON(LS_PROJECTS, []);
     this.questions = loadJSON(LS_QUESTIONS, {});
     this.receipts = loadJSON(LS_RECEIPTS, []);
+    this.history = loadJSON(LS_HISTORY, {});
+    this.lastDiff = null;
     this.selectedRegNo = null;
     this.lastFindings = [];
   }
@@ -124,6 +129,21 @@ export class ReraPage {
           <p class="muted">Computed from the bytes served to this tab just now. Compare on a later visit: any change here means the published agent files changed.</p>`;
       } catch (error) {
         box.textContent = `Could not fetch the published files: ${error.message}`;
+      }
+    });
+    $("#complaint")?.addEventListener("click", async (e) => {
+      if (e.target.closest("[data-action='print-page']")) {
+        window.print();
+        return;
+      }
+      if (!e.target.closest("[data-action='copy-complaint']")) return;
+      const text = $("#complaint-text")?.value ?? "";
+      const status = $("#complaint-status");
+      try {
+        await navigator.clipboard.writeText(text);
+        if (status) status.textContent = "Complaint draft copied — fill the [bracketed] placeholders before filing.";
+      } catch {
+        if (status) status.textContent = "Copy failed in this browser — select the draft text and copy manually.";
       }
     });
     $("#question-list")?.addEventListener("click", (e) => {
@@ -210,11 +230,22 @@ export class ReraPage {
     const findings = runChecks(p, todayISO());
     this.selectedRegNo = p.regNo;
     this.lastFindings = findings;
+    // Watchlist: snapshot this check, diff against the previous one.
+    const curr = {
+      regNo: p.regNo,
+      checkedOn: todayISO(),
+      findings: findings.map((f) => ({ code: f.code, evidence: f.evidence })),
+    };
+    const prevList = this.history[p.regNo] ?? [];
+    this.lastDiff = diffCheckSnapshots(prevList[prevList.length - 1] ?? null, curr);
+    this.history[p.regNo] = [...prevList.slice(-9), curr];
+    saveJSON(LS_HISTORY, this.history);
     if (!this.questions[p.regNo]) {
       this.questions[p.regNo] = buildQuestions(findings, p).map((q) => ({ code: q.code, text: q.text }));
       saveJSON(LS_QUESTIONS, this.questions);
     }
     this.renderCheck(p, findings);
+    this.renderComplaint(p, findings);
     this.renderQuestions(p.regNo);
     const search = this.doc.querySelector("#project-search");
     if (search && document.activeElement !== search) search.value = p.regNo;
@@ -381,6 +412,7 @@ export class ReraPage {
         Registered ${fmtDate(p.registeredOn)} · Status: ${p.status ?? "unknown"} ·
         Completion: ${fmtDate(p.completionOriginal)} → ${fmtDate(p.completionRevised)} ·
         Land: ${p.landAreaSqm ?? "—"} sq m ${p.demo ? "· <strong>DEMO record</strong>" : ""}</p>
+      ${this.diffBlock()}
       <table><thead><tr><th>Finding (evidence, not a verdict)</th><th>Values</th><th>Source</th></tr></thead>
       <tbody>${rows}</tbody></table>
       ${this.timelineSvg(p)}
@@ -423,6 +455,40 @@ export class ReraPage {
       .join("");
     box.innerHTML = `<table><thead><tr><th></th><th>${a.name}</th><th>${b.name}</th></tr></thead><tbody>${rows}</tbody></table>
       <p class="muted">Different values are highlighted. Comparison shows registry facts side by side — it does not rank or recommend.</p>`;
+  }
+
+  humanCode(code) {
+    return (code ?? "").replace(/_/g, " ");
+  }
+
+  diffBlock() {
+    const d = this.lastDiff;
+    if (!d) return "";
+    const parts = [];
+    if (d.added.length) parts.push(`New since ${d.previousCheckedOn}: ${d.added.map((c) => this.humanCode(c)).join(", ")}`);
+    if (d.changed.length) {
+      parts.push(
+        `Changed: ${d.changed
+          .map((c) => `${this.humanCode(c.code)} (${Object.values(c.from)[0] ?? ""} → ${Object.values(c.to)[0] ?? ""})`)
+          .join(", ")}`,
+      );
+    }
+    if (d.removed.length) parts.push(`No longer on the record: ${d.removed.map((c) => this.humanCode(c)).join(", ")}`);
+    if (parts.length === 0) {
+      return `<p class="trust">Checked again on ${todayISO()}: no change since ${d.previousCheckedOn} (${d.unchanged} finding(s) unchanged).</p>`;
+    }
+    return `<p class="trust"><strong>Since your last check (${d.previousCheckedOn}):</strong> ${parts.join("; ") }.</p>`;
+  }
+
+  renderComplaint(p, findings) {
+    const box = this.doc.querySelector("#complaint-box");
+    if (!box) return;
+    const draft = buildComplaintDraft(p, findings, todayISO());
+    box.innerHTML = `<label for="complaint-text">Your draft (edit the [bracketed] placeholders)</label>
+      <textarea id="complaint-text" rows="14">${draft.replace(/</g, "&lt;")}</textarea>
+      <p class="actions"><button type="button" data-action="copy-complaint">Copy complaint draft</button>
+      <button type="button" data-action="print-page">Print this report</button></p>
+      <p id="complaint-status" role="status"></p>`;
   }
 
   renderQuestions(regNo) {
