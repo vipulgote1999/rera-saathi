@@ -60,6 +60,15 @@ Otari default (all three), 8 actions (FactGate and us).
     in real tool output. All pass, exit 0; prod manifest untouched.
 16. Compare-table screenshot for the gallery (`docs/shots/web-compare.png`).
 
+## Round 4 (done)
+
+17. Mock-chat harness scenario 2: local peer consent **allowed** — peer server
+    log proves manifest + network + action bridge fetched cross-origin under
+    consent (spec §6 composition, evidenced at network level). Front mock
+    summary truncates tool results at 1200 chars, so grounding is asserted
+    via the peer's request log, not the summary text.
+18. Compare-table gallery screenshot; signed-APK screenshot (round 3).
+
 ## Remaining queue
 
 - Host the MCP server (needs the entrant's chosen host account) → then flip
