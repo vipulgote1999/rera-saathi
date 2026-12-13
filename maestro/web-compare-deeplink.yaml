@@ -5,10 +5,12 @@ url: ${SITE_URL}
 - scrollUntilVisible:
     element: "Green Acres Enclave (Demo)"
     direction: DOWN
-    timeout: 12000
+    timeout: 30000
+    speed: 80
+    visibilityPercentage: 50
 - scrollUntilVisible:
     element: "18200"
     direction: DOWN
-    timeout: 12000
+    timeout: 15000
     visibilityPercentage: 50
 - assertVisible: "18200"

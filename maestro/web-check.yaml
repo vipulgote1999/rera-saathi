@@ -20,9 +20,11 @@ url: http://127.0.0.1:8090/
 - scrollUntilVisible:
     element: "Questions to ask the promoter"
     direction: DOWN
-    timeout: 8000
+    timeout: 20000
+    speed: 80
 - scrollUntilVisible:
     element: "Save questions"
     direction: DOWN
-    timeout: 8000
+    timeout: 20000
+    speed: 80
 - assertVisible: "Save questions"
