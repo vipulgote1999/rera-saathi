@@ -11,6 +11,7 @@
 
 export const SNAPSHOT_NOTE =
   "Snapshot of public MahaRERA registration pages. Demo rows are labelled. " +
+  "Expanded Pune-district snapshot: AskRera MahaRERA registered-projects dataset (CC BY 4.0), as of 2026-12-11 — see footer credit. " +
   "Always verify on maharera.maha.gov.in before you book.";
 
 export const PROJECTS = [
@@ -117,6 +118,73 @@ export function findIn(list, query) {
 /** Find a project in the built-in snapshot. */
 export function findProject(query) {
   return findIn(PROJECTS, query);
+}
+
+// --- Expanded district snapshot (lazy-loaded chunk) ---
+// Tuple layout is owned by tools/build-snapshot.mjs; status codes there:
+// 0 ongoing, 1 ongoing_extended, 2 completed, 3 lapsed, 4 abeyance, 5 deregistered.
+export const STATUS_LABELS = ["Active", "Active", "Completed", "Lapsed", "Abeyance", "Deregistered"];
+
+/** Decode one snapshot tuple into a registry record. */
+export function decodeSnapshotRow(tuple, sourceLabel) {
+  const [regNo, name, promoter, statusCode, district, taluka, registeredOn, orig, prop, projectType, units] = tuple;
+  void units; // total_units kept in the tuple for provenance; checks don't use it
+  return {
+    regNo,
+    name,
+    locality: taluka,
+    district,
+    promoter: promoter || null,
+    status: STATUS_LABELS[statusCode] ?? "Unknown",
+    registeredOn: registeredOn ?? null,
+    completionOriginal: orig ?? null,
+    completionRevised: prop ?? null,
+    landAreaSqm: null,
+    projectType: projectType ?? null,
+    penaltyOnRecord: null,
+    demo: false,
+    source: { label: sourceLabel, url: "https://askrera.com/data/maharera-registered-projects/" },
+    expanded: true,
+  };
+}
+
+let snapshotPromise = null;
+let snapshotRecords = [];
+let snapshotMeta = null;
+
+/** Lazy-load the generated snapshot chunk exactly once. Returns records. */
+export function loadSnapshot() {
+  if (!snapshotPromise) {
+    snapshotPromise = import("./snapshot-data.js")
+      .then((mod) => {
+        snapshotMeta = mod.SNAPSHOT_META ?? null;
+        const label = `AskRera MahaRERA dataset (CC BY 4.0) as of ${snapshotMeta?.asOf ?? "?"}`;
+        snapshotRecords = (mod.SNAPSHOT_ROWS ?? []).map((t) => decodeSnapshotRow(t, label));
+        return snapshotRecords;
+      })
+      .catch(() => {
+        snapshotRecords = [];
+        return snapshotRecords;
+      });
+  }
+  return snapshotPromise;
+}
+
+export function snapshotLoaded() {
+  return snapshotMeta !== null;
+}
+
+export function getSnapshotMeta() {
+  return snapshotMeta;
+}
+
+/** Built-in records plus expanded snapshot (built-ins win regNo collisions). */
+export function mergedProjects(extra = []) {
+  const byReg = new Map();
+  for (const p of [...PROJECTS, ...snapshotRecords, ...extra]) {
+    if (!byReg.has(p.regNo)) byReg.set(p.regNo, p);
+  }
+  return [...byReg.values()];
 }
 
 /** Search the snapshot by free text (name, locality, district, regNo). */
