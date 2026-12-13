@@ -49,6 +49,12 @@ test("parsed multiline record feeds the check engine (extension finding)", () =>
   assert.ok(findings.some((f) => f.code === "completion_extended" && f.evidence.monthsAdded === 4));
 });
 
+test("parser extracts planning authority when present, else null", () => {
+  const withPA = `${MULTILINE}\nPlanning Authority\nPune Metropolitan Region Development Authority\nFinal Plot bearing No 55280`;
+  assert.match(parseRegistryText(withPA).planningAuthority, /Pune Metropolitan/);
+  assert.equal(parseRegistryText(MULTILINE).planningAuthority, null);
+});
+
 test("parser name does not swallow following labels", () => {
   const r = parseRegistryText(MULTILINE);
   assert.ok(r.name.toUpperCase().includes("TATHASTU"));
