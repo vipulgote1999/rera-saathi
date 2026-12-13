@@ -247,6 +247,45 @@ Otari default (all three), 8 actions (FactGate and us).
     snapshot. Front max_steps already 20 covers the enlarged toolbox;
     instructions trimmed to stay under the 5000-char builder budget (4999).
 
+## Round 22 (done)
+
+47. **Open price data, legitimately sourced** (user-requested research):
+    InspectRERA obtains its data by crawling public register pages (their
+    About page says so; robots.txt disallows /api/ — not reusable by us).
+    AskRera's free CC BY datasets carry no prices (paid tier does).
+    **NHB RESIDEX** is the open official source: quarterly city
+    house-price indices (50 cities, base 2024-25) via its public dashboard
+    endpoint. `tools/build-residex.mjs` extracts all 50 series into a 7KiB
+    generated chunk; `cityTrend` computes QoQ/YoY; UI block in Calculators
+    + agent action `website_get_city_price_trend`. Labelled everywhere as a
+    city trend benchmark, never a project price. Ready-Reckoner guidance
+    values (official eASR portal) remain a possible future deep-link, not
+    scraped (form-driven ASPX, fragile).
+48. Instructions trimmed to 4,995 chars after the trend tool addition.
+
+## Round 23 (done)
+
+49. **Area-wise official guidance values (user-requested: Moshi/Wakad-level
+    prices).** Researched sources: InspectRERA crawls public registers
+    (robots.txt disallows their /api/ — not reusable); AskRera free CC BY
+    sets have no prices (paid tier does); listings scrapes rejected
+    (ToS/provenance). Two legitimate open sources used instead:
+    (a) **NHB RESIDEX** city indices via its public dashboard endpoint
+    (50 cities, HFC valuations, base 2024-25) → generated 7KiB chunk +
+    trend helper + agent action + UI block. (b) **Maharashtra ASR /
+    Ready Reckoner** official guidance rates per zone, extracted by
+    driving the eASR portal's own ASPX flow (tools/extract-asr.py):
+    Moshi, Borhadewadi, Undri, Baner, Kharadi, Wakad sub-zone rows
+    (₹/sqm as published; combined "residential/flats" column mirrored
+    verbatim — mapping validated by header-position semantics).
+    Lookup + project matching in js/area-rates.js; guidance line in
+    check results (KK Tathastu → Borhadewadi/Moshi), calculators-section
+    lookup, agent action `website_get_area_guidance_value`.
+    Guidance ≠ market price — labelled as such everywhere.
+    Maestro flow for the trend result was dropped (matcher cannot match
+    the mixed-inline result text; screenshots + CDP + unit tests cover
+    rendering — same documented limitation class as Devanagari flows).
+
 ## Remaining queue
 
 - Host the MCP server (needs the entrant's chosen host account) → then flip
