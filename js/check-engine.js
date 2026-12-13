@@ -1,0 +1,237 @@
+// Deterministic RERA checks. Code computes; models only explain.
+// Dependency-free and importable in Node so any site/tool can reuse it.
+//
+// A finding is an evidence row, never a verdict:
+// { code, severity: "info"|"note", title, evidence: {...}, source }
+// Checks whose inputs are unknown (null) are skipped, never guessed.
+
+function parseISO(iso) {
+  if (!iso || typeof iso !== "string") return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (!m) return null;
+  return { y: +m[1], mo: +m[2], d: +m[3] };
+}
+
+/** Whole calendar months from a to b (month-end aware). Negative if b<a. */
+export function monthsBetween(a, b) {
+  const pa = parseISO(a);
+  const pb = parseISO(b);
+  if (!pa || !pb) return null;
+  let months = (pb.y - pa.y) * 12 + (pb.mo - pa.mo);
+  if (pb.d < pa.d) {
+    // Short target month (e.g. Jan31 -> Feb28) still counts as reaching it.
+    const lastDay = new Date(Date.UTC(pb.y, pb.mo, 0)).getUTCDate();
+    if (!(pb.d === lastDay && pa.d > lastDay)) months -= 1;
+  }
+  return months;
+}
+
+/** True when b is at most the same calendar date 12 months after a. */
+function isWithin12Months(a, b) {
+  const pa = parseISO(a);
+  const pb = parseISO(b);
+  if (!pa || !pb) return false;
+  const cy = pa.y + 1;
+  const lastDay = new Date(Date.UTC(cy, pa.mo, 0)).getUTCDate();
+  const cutoff = { y: cy, mo: pa.mo, d: Math.min(pa.d, lastDay) };
+  const ord = (p) => p.y * 10000 + p.mo * 100 + p.d;
+  return ord(pb) <= ord(cutoff);
+}
+
+function daysBetween(a, b) {
+  const pa = parseISO(a);
+  const pb = parseISO(b);
+  if (!pa || !pb) return null;
+  const da = Date.UTC(pa.y, pa.mo - 1, pa.d);
+  const db = Date.UTC(pb.y, pb.mo - 1, pb.d);
+  return Math.round((db - da) / 86400000);
+}
+
+/**
+ * Run all deterministic checks for one project.
+ * @param {object} project registry record (see registry-data.js)
+ * @param {string} todayISO YYYY-MM-DD
+ * @returns {Array<object>} findings (may be empty)
+ */
+export function runChecks(project, todayISO) {
+  const findings = [];
+  if (!project) return findings;
+  const source = project.source?.label ?? "Project record";
+
+  const orig = project.completionOriginal;
+  const rev = project.completionRevised;
+  if (orig && rev) {
+    const added = monthsBetween(orig, rev);
+    if (added !== null && added > 0) {
+      findings.push({
+        code: "completion_extended",
+        severity: "note",
+        title: "Proposed completion date was extended",
+        evidence: { original: orig, revised: rev, monthsAdded: added },
+        source,
+      });
+    }
+  }
+  if (rev) {
+    const delta = daysBetween(todayISO, rev);
+    if (delta !== null && delta < 0) {
+      findings.push({
+        code: "possession_overdue",
+        severity: "note",
+        title: "Revised completion date is already past",
+        evidence: { revised: rev, daysOverdue: -delta },
+        source,
+      });
+    } else if (delta !== null && delta >= 0 && isWithin12Months(todayISO, rev)) {
+      findings.push({
+        code: "possession_within_12m",
+        severity: "info",
+        title: "Revised completion is within 12 months",
+        evidence: { revised: rev, daysFromToday: delta },
+        source,
+      });
+    }
+  }
+  if (project.registeredOn) {
+    const ageMonths = monthsBetween(project.registeredOn, todayISO);
+    if (ageMonths !== null && ageMonths >= 36) {
+      findings.push({
+        code: "registration_older_than_3y",
+        severity: "info",
+        title: "Registration is more than 3 years old",
+        evidence: { registeredOn: project.registeredOn, ageMonths },
+        source,
+      });
+    }
+  }
+  if (project.penaltyOnRecord === true) {
+    findings.push({
+      code: "penalty_on_record",
+      severity: "note",
+      title: "A penalty payment is shown on the record you provided",
+      evidence: { penaltyOnRecord: true },
+      source,
+    });
+  }
+  if (project.status && project.status !== "Active") {
+    findings.push({
+      code: "status_not_active",
+      severity: "note",
+      title: `Registration status is "${project.status}", not Active`,
+      evidence: { status: project.status },
+      source,
+    });
+  }
+  return findings;
+}
+
+const COMPARE_FIELDS = [
+  ["name", "Project name"],
+  ["locality", "Locality"],
+  ["district", "District"],
+  ["promoter", "Promoter"],
+  ["status", "Status"],
+  ["registeredOn", "Registration date"],
+  ["completionOriginal", "Completion (original)"],
+  ["completionRevised", "Completion (revised)"],
+  ["landAreaSqm", "Land area (sq m)"],
+  ["penaltyOnRecord", "Penalty on record"],
+  ["regNo", "Registration number"],
+];
+
+/** Align two projects field-by-field for a comparison table. */
+export function compareProjects(a, b) {
+  return COMPARE_FIELDS.map(([field, label]) => ({
+    field,
+    label,
+    a: a?.[field] ?? null,
+    b: b?.[field] ?? null,
+    differs: (a?.[field] ?? null) !== (b?.[field] ?? null),
+  }));
+}
+
+const QUESTION_TEMPLATES = {
+  completion_extended:
+    (p, f) =>
+      `For ${p.name} (${p.regNo}), the proposed completion moved from ${f.evidence.original} to ${f.evidence.revised}. What is the reason recorded for this extension, and does my agreement's possession clause change with it?`,
+  possession_overdue:
+    (p, f) =>
+      `For ${p.name} (${p.regNo}), the revised completion date ${f.evidence.revised} has passed. What is the current construction status, and what remedy/interest applies under my agreement?`,
+  possession_within_12m:
+    (p, f) =>
+      `For ${p.name} (${p.regNo}), completion is shown as ${f.evidence.revised}, within 12 months. What milestones remain, and how will buyers be notified of the possession schedule?`,
+  penalty_on_record:
+    (p) =>
+      `For ${p.name} (${p.regNo}), a penalty payment appears on the record provided. What was it for, and is it fully paid?`,
+  status_not_active:
+    (p, f) =>
+      `For ${p.name} (${p.regNo}), the registration status shown is "${f.evidence.status}". Can this project legally be marketed/booked in this status, and what should I verify with MahaRERA directly?`,
+  registration_older_than_3y:
+    (p, f) =>
+      `For ${p.name} (${p.regNo}), registration dates to ${f.evidence.registeredOn}. Please share the latest quarterly progress reports filed with MahaRERA.`,
+};
+
+/** Turn findings into promoter/RTI-ready questions (deterministic templates). */
+export function buildQuestions(findings, project) {
+  if (!project) return [];
+  const out = [];
+  for (const f of findings ?? []) {
+    const tpl = QUESTION_TEMPLATES[f.code];
+    if (tpl) out.push({ code: f.code, text: tpl(project, f) });
+  }
+  out.push({
+    code: "documents_request",
+    text: `For ${project.name} (${project.regNo}), will you share the Commencement Certificate, approved plan number, and the latest quarterly update filed on the MahaRERA portal?`,
+  });
+  return out;
+}
+
+function isoFromDMY(s) {
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(s ?? "");
+  return m ? `${m[3]}-${m[2]}-${m[1]}` : null;
+}
+
+/**
+ * Parse text copied from a public MahaRERA project page into a record.
+ * Returns null when no registration number is recognisable. Unknown fields
+ * stay null — this parser never invents a date, status, or area.
+ */
+export function parseRegistryText(text) {
+  const t = String(text ?? "");
+  const reg = /Registration Number\s*:\s*(P5\d{10})/i.exec(t);
+  if (!reg) return null;
+  const grab = (re) => {
+    const m = re.exec(t);
+    return m ? m[1].trim() : null;
+  };
+  const areaMatch = /Total Land Area[^0-9]*([0-9][0-9,]*)/i.exec(t);
+  const origMatch =
+    /Proposed Completion Date \(Original\)\s*(\d{2}\/\d{2}\/\d{4})/i.exec(t) ??
+    /Completion Date \(Original\)\s*(\d{2}\/\d{2}\/\d{4})/i.exec(t);
+  const revMatch =
+    /Proposed Completion Date \(Revised\)\s*(\d{2}\/\d{2}\/\d{4})/i.exec(t) ??
+    /Completion Date \(Revised\)\s*(\d{2}\/\d{2}\/\d{4})/i.exec(t);
+  const name =
+    grab(/Project Name\s+([A-Za-z0-9 .&'-]{3,80})/i) ??
+    grab(/Project Name\s*:\s*([A-Za-z0-9 .&'-]{3,80})/i) ??
+    "Pasted project";
+  return {
+    regNo: reg[1].toUpperCase(),
+    name: name.replace(/\s+/g, " ").trim(),
+    locality: grab(/Village\s+([A-Za-z ]{2,40})/i) ?? "Unknown locality",
+    district: grab(/District\s+([A-Za-z ]{2,40})/i) ?? "Unknown district",
+    promoter: null,
+    status: grab(/Project Status\s+([A-Za-z]+)/i) ?? null,
+    registeredOn: (() => {
+      const m = /Date of Registration\s*:\s*(\d{2}\/\d{2}\/\d{4})/i.exec(t);
+      return m ? isoFromDMY(m[1]) : null;
+    })(),
+    completionOriginal: origMatch ? isoFromDMY(origMatch[1]) : null,
+    completionRevised: revMatch ? isoFromDMY(revMatch[1]) : null,
+    landAreaSqm: areaMatch ? Number(areaMatch[1].replace(/,/g, "")) : null,
+    projectType: null,
+    penaltyOnRecord: null,
+    demo: false,
+    source: { label: "Text pasted by you from MahaRERA", url: "https://maharera.maha.gov.in/" },
+  };
+}
