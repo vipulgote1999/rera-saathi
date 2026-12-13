@@ -318,17 +318,18 @@ export class ReraPage {
     const x = (iso) => Math.round(40 + ((ms(iso) - lo) / span) * 520);
     const overdue = t.state === "overdue";
     const label = `Completion timeline for ${p.name}: original ${t.original}, revised ${t.revised}, today ${t.today}${t.monthsAdded > 0 ? `, extended by ${t.monthsAdded} months` : ""}`;
-    return `<figure class="timeline"><svg viewBox="0 0 600 92" role="img" aria-label="${label}" width="100%">
-      <line x1="40" y1="42" x2="560" y2="42" stroke="#0e4f4a" stroke-width="3"/>
-      <line x1="${x(t.original)}" y1="42" x2="${x(t.revised)}" y2="42" stroke="#f5c044" stroke-width="7"/>
-      <circle cx="${x(t.original)}" cy="42" r="6" fill="#0e4f4a"/>
-      <circle cx="${x(t.revised)}" cy="42" r="6" fill="${overdue ? "#b3402a" : "#093b37"}"/>
-      <line x1="${x(t.today)}" y1="24" x2="${x(t.today)}" y2="60" stroke="#14201d" stroke-width="2" stroke-dasharray="3 3"/>
-      <text x="${x(t.original)}" y="72" text-anchor="middle" font-size="12">Original<br/></text>
-      <text x="${x(t.original)}" y="86" text-anchor="middle" font-size="11">${t.original}</text>
-      <text x="${x(t.revised)}" y="20" text-anchor="middle" font-size="12" font-weight="bold">Revised</text>
-      <text x="${x(t.revised)}" y="72" text-anchor="middle" font-size="11">${t.revised}</text>
-      <text x="${x(t.today)}" y="20" text-anchor="middle" font-size="11">today</text>
+    const xo = x(t.original);
+    const xr = x(t.revised);
+    const xt = x(t.today);
+    return `<figure class="timeline"><svg viewBox="0 0 600 104" role="img" aria-label="${label}" width="100%">
+      <line x1="40" y1="44" x2="560" y2="44" stroke="#0e4f4a" stroke-width="3"/>
+      <line x1="${xo}" y1="44" x2="${xr}" y2="44" stroke="#f5c044" stroke-width="7"/>
+      <circle cx="${xo}" cy="44" r="6" fill="#0e4f4a"/>
+      <circle cx="${xr}" cy="44" r="6" fill="${overdue ? "#b3402a" : "#093b37"}"/>
+      <line x1="${xt}" y1="26" x2="${xt}" y2="62" stroke="#14201d" stroke-width="2" stroke-dasharray="3 3"/>
+      <text x="${xt}" y="20" text-anchor="middle" font-size="11">today</text>
+      <text x="${Math.max(xo - 8, 120)}" y="74" text-anchor="end" font-size="12">Original ${t.original}</text>
+      <text x="${xr}" y="92" text-anchor="end" font-size="12" font-weight="bold">Revised ${t.revised}</text>
     </svg><figcaption class="muted">Original → revised completion${t.monthsAdded > 0 ? ` (+${t.monthsAdded} months)` : ""}${overdue ? " — revised date is already past" : ""}. Dashed marker: today.</figcaption></figure>`;
   }
 
