@@ -105,6 +105,23 @@ export const CLAUSES = [
   },
 ];
 
+/**
+ * Parse a shareable deep link: ?clause=<id> -> clause id or null.
+ * Unknown ids return null (never a guessed clause).
+ */
+export function clauseIdFromSearch(search) {
+  if (!search || typeof search !== "string") return null;
+  let params;
+  try {
+    params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
+  } catch {
+    return null;
+  }
+  const id = params.get("clause");
+  if (!id) return null;
+  return CLAUSES.some((c) => c.id === id) ? id : null;
+}
+
 /** List the library (titles + ids), optionally filtered by text. */
 export function listClauses() {
   return CLAUSES.map(({ id, title, keywords }) => ({ id, title, keywords }));
