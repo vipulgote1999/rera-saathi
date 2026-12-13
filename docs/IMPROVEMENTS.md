@@ -86,6 +86,12 @@ Otari default (all three), 8 actions (FactGate and us).
     closed (error in tool results), front agent still completes. Spec §5
     fail-closed behaviour now E2E-evidenced alongside S1/S2.
 
+## Round 7 (done)
+
+23. Spec §6 credential-boundary evidence: peer server log asserted in the
+    harness — 36 peer requests during the allowed call, none with
+    Authorization. Custom branded 404 page (Pages convention).
+
 ## Remaining queue
 
 - Host the MCP server (needs the entrant's chosen host account) → then flip
