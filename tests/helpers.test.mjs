@@ -4,6 +4,7 @@ import {
   completionTimeline,
   summaryText,
   regNoFromSearch,
+  parseRegistryText,
 } from "../js/check-engine.js";
 import { findProject } from "../js/registry-data.js";
 
@@ -42,6 +43,17 @@ test("summaryText: plain-text, includes regNo, dates, finding titles, no verdict
   assert.match(s, /completion date was extended/i);
   assert.ok(!/\b(score|verdict|recommend|avoid|safe|risky)\b/i.test(s) || /no score/i.test(s));
   assert.match(s, /maharera\.maha\.gov\.in/);
+});
+
+test("parseRegistryText accepts DD-MM-YYYY and 'DD Mon YYYY' date variants", () => {
+  const variant = `Registration Number : P52100070123 Date of Registration : 02-May-2025
+Project Status Active Project Name Green Valley Enclave
+Proposed Completion Date (Original) 31/12/2028 Proposed Completion Date (Revised) 30 Jun 2029`;
+  const r = parseRegistryText(variant);
+  assert.ok(r);
+  assert.equal(r.registeredOn, "2025-05-02");
+  assert.equal(r.completionOriginal, "2028-12-31");
+  assert.equal(r.completionRevised, "2029-06-30");
 });
 
 test("regNoFromSearch parses project and compare params, rejects garbage", () => {
