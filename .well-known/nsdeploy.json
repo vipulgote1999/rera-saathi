@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "rera_saathi",
+      "front_man": "rera_saathi_assistant",
+      "aliases": [
+        "rera_saathi",
+        "rera_saathi_assistant"
+      ],
+      "url": "rera_saathi"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}
