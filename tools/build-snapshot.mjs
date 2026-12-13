@@ -80,6 +80,7 @@ export function mapRow(r) {
     empty(r.proposed_completion),
     empty(r.project_type),
     empty(r.total_units) ? Number(r.total_units) : null,
+    empty(r.pincode),
   ];
 }
 
