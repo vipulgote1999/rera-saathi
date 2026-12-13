@@ -25,6 +25,7 @@
       <a href="#assistant" data-i18n="nav.assistant">Ask the assistant</a>
       <a href="#receipts" data-i18n="nav.receipts">Receipts</a>
       <a href="#complaint" data-i18n="nav.complaint">Draft complaint</a>
+      <a href="#calculators" data-i18n="nav.calculators">Calculators</a>
     <span class="lang-toggle" role="group" aria-label="Language / भाषा"><button type="button" data-lang-toggle="en" aria-pressed="true">English</button><button type="button" data-lang-toggle="hi" aria-pressed="false" lang="hi">हिंदी</button><button type="button" data-lang-toggle="mr" aria-pressed="false" lang="mr">मराठी</button></span>
     </nav>
   </header>
@@ -75,6 +76,20 @@
         <button type="button" id="compare-btn">Compare</button>
       </div>
       <div id="compare-results"><p class="muted">Registry facts side by side. Differences are highlighted; nothing is ranked.</p></div>
+    </section>
+
+    <section id="calculators" aria-labelledby="calculators-heading">
+      <h2 id="calculators-heading" data-i18n="calculators.heading">Home-loan EMI calculator</h2>
+      <p>Estimate the monthly instalment for the loan behind a flat you're considering.
+      Computed in your browser with the standard reducing-balance formula — an estimate for
+      planning, not a lender's sanction.</p>
+      <div class="calc-grid">
+        <label>Loan amount (₹) <input id="loan-amount" type="number" min="1" step="1000" value="5000000" inputmode="numeric"></label>
+        <label>Interest rate (% per year) <input id="loan-rate" type="number" min="0" step="0.1" value="8.5" inputmode="decimal"></label>
+        <label>Tenure (years) <input id="loan-years" type="number" min="1" step="1" value="20" inputmode="numeric"></label>
+      </div>
+      <p><button type="button" id="calc-btn">Calculate EMI</button></p>
+      <div id="calc-result" aria-live="polite"><p class="muted">Not calculated yet.</p></div>
     </section>
 
     <section id="questions" aria-labelledby="questions-heading">
@@ -140,6 +155,9 @@
     <p>RERA Saathi is an open agentic website: it publishes
     <a href="agent-manifest.json">agent-manifest.json</a> and its agent network as JSON, runs them
     in your browser, and can be called by other agentic sites. Built for the Open Agentic Web Challenge.</p>
+    <p>For deeper register data across 28 state RERAs, see the independent free library
+    <a href="https://inspectrera.com/" target="_blank" rel="noopener">InspectRERA</a> — check
+    results on this site link to its search for the same registration number.</p>
   </footer>
 </body>
 </html>
