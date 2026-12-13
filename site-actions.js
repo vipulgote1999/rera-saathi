@@ -19,6 +19,8 @@ class SiteActions {
     actions.register(SiteActions.checkProjectAction());
     actions.register(SiteActions.compareProjectsAction());
     actions.register(SiteActions.parseAndAddProjectAction());
+    actions.register(SiteActions.getLocalityPulseAction());
+    actions.register(SiteActions.findSimilarProjectsAction());
     actions.register(SiteActions.getBuilderProfileAction());
     actions.register(SiteActions.getProjectInternalsAction());
     actions.register(SiteActions.quotePricePerSqftAction());
@@ -105,10 +107,40 @@ class SiteActions {
     };
   }
 
+  static getLocalityPulseAction() {
+    return {
+      name: "get_locality_pulse",
+      description: "Aggregate a place over the snapshot (district, taluka or pincode substring): project counts by status plus delay statistics (extended share, average/max extension months, overdue count — definitions included). Coverage is the Pune-district snapshot plus built-ins and pasted records. Read-only.",
+      effect: "read",
+      inputSchema: {
+        type: "object",
+        additionalProperties: false,
+        required: ["place"],
+        properties: { place: SiteActions.textField("District, taluka or pincode fragment, e.g. 'Haveli', 'Pune' or '412105'.", 80) },
+      },
+      execute: (args) => App.page.getLocalityPulse(args.place),
+    };
+  }
+
+  static findSimilarProjectsAction() {
+    return {
+      name: "find_similar_projects",
+      description: "Find projects similar to a checked one: same district with revised completion within ±18 months, nearest first, with units/status. For shortlisting comparisons. Read-only.",
+      effect: "read",
+      inputSchema: {
+        type: "object",
+        additionalProperties: false,
+        required: ["regNo"],
+        properties: { regNo: SiteActions.textField("Registration number of the checked project.", 20) },
+      },
+      execute: (args) => App.page.findSimilarProjects(args.regNo),
+    };
+  }
+
   static getBuilderProfileAction() {
     return {
       name: "get_builder_profile",
-      description: "Aggregate the snapshot by promoter/builder name (case-insensitive substring): how many projects they have here, counts by register status (including how many are marked extended), known total units, and the project list with registration numbers. Coverage is the Pune-district snapshot plus built-in and visitor-added records; say so when reporting. Read-only.",
+      description: "Aggregate the snapshot by promoter/builder name (case-insensitive substring): how many projects they have here, counts by register status, delay statistics (extended share, average/max extension months, overdue count, definitions included), known total units, and the project list with registration numbers. Coverage is the Pune-district snapshot plus built-in and visitor-added records; say so when reporting. Read-only.",
       effect: "read",
       inputSchema: {
         type: "object",
