@@ -139,6 +139,13 @@ Otari default (all three), 8 actions (FactGate and us).
     serve/mcp scripts) — zero dependencies added; full suite verified green
     under explicit ESM.
 
+## Round 14 (done)
+
+32. Audit tool: peer-policy consistency (closed mode requires every peer
+    URL origin in allowed_peers) + 5000-char instruction budget WARN.
+    Both live sites remain 9 PASS / 0 WARN / 0 FAIL under the stricter
+    checks. `.nvmrc` pins Node 22 alongside package.json engines.
+
 ## Remaining queue
 
 - Host the MCP server (needs the entrant's chosen host account) → then flip
