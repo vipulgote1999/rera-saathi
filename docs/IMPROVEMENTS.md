@@ -165,6 +165,16 @@ Otari default (all three), 8 actions (FactGate and us).
 36. CI now also serves both sites and audits them end-to-end on every push
     (in addition to unit tests + build checks); run green.
 
+## Round 18 (done)
+
+36. **Complaint draft generator** — deterministic MahaRERA complaint outline
+    built from findings (facts + prayer points + document checklist,
+    `[bracketed]` buyer placeholders, not-legal-advice footer), rendered
+    after every check with Copy + Print actions. EN/HI/MR heading keys.
+37. **Watchlist diff** — every check snapshots findings to localStorage;
+    re-checking shows "Since your last check on …" (new / changed / resolved
+    findings). Local, free analogue of paid registration-tracking alerts.
+
 ## Remaining queue
 
 - Host the MCP server (needs the entrant's chosen host account) → then flip
