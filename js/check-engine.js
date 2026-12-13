@@ -186,6 +186,78 @@ export function buildQuestions(findings, project) {
   return out;
 }
 
+/**
+ * Timeline model for the completion dates (pure; rendering is the page's job).
+ * state: "unknown" (a date is missing) | "overdue" | "within-12m" | "extended" | "on-track"
+ */
+export function completionTimeline(project, todayISO) {
+  const original = project?.completionOriginal ?? null;
+  const revised = project?.completionRevised ?? null;
+  const monthsAdded = original && revised ? monthsBetween(original, revised) : null;
+  const daysToRevised = revised ? daysBetween(todayISO, revised) : null;
+  let state = "unknown";
+  if (revised && daysToRevised !== null) {
+    if (daysToRevised < 0) state = "overdue";
+    else if (isWithin12Months(todayISO, revised)) state = "within-12m";
+    else if (monthsAdded !== null && monthsAdded > 0) state = "extended";
+    else state = "on-track";
+  }
+  return { original, revised, today: todayISO, monthsAdded, daysToRevised, state };
+}
+
+function fmtDMY(iso) {
+  if (!iso) return "not on the record provided";
+  const [y, m, d] = iso.split("-");
+  return `${d}/${m}/${y}`;
+}
+
+/** Plain-text summary for copying into a message (family/WhatsApp sharing). */
+export function summaryText(project, findings, todayISO) {
+  const lines = [
+    `${project.name} (${project.regNo}) — MahaRERA check on ${todayISO}`,
+    `Locality: ${project.locality}, ${project.district} | Status: ${project.status ?? "unknown"}`,
+    `Completion: ${fmtDMY(project.completionOriginal)} (original) -> ${fmtDMY(project.completionRevised)} (revised)`,
+  ];
+  if (!findings || findings.length === 0) {
+    lines.push("Findings: none on the record provided (this is not a promise about the project).");
+  } else {
+    lines.push("Findings:");
+    for (const f of findings) {
+      const ev = Object.entries(f.evidence ?? {})
+        .map(([k, v]) => `${k}=${v}`)
+        .join(", ");
+      lines.push(`- ${f.title}${ev ? ` (${ev})` : ""}`);
+    }
+  }
+  lines.push("Evidence rows, no score or verdict. Verify at maharera.maha.gov.in (RERA Saathi).");
+  return lines.join("\n");
+}
+
+const REGNO_RE = /^P5\d{10}$/;
+
+/** Parse shareable deep-link params: ?project=<regNo>&compare=<regNoA>,<regNoB>. */
+export function regNoFromSearch(search) {
+  const out = { project: null, compare: null };
+  if (!search || typeof search !== "string") return out;
+  let params;
+  try {
+    params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
+  } catch {
+    return out;
+  }
+  const clean = (v) => {
+    const u = String(v ?? "").trim().toUpperCase();
+    return REGNO_RE.test(u) ? u : null;
+  };
+  out.project = clean(params.get("project"));
+  const cmp = params.get("compare");
+  if (cmp) {
+    const parts = cmp.split(",").map(clean);
+    if (parts.length === 2 && parts.every(Boolean)) out.compare = parts;
+  }
+  return out;
+}
+
 function isoFromDMY(s) {
   const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(s ?? "");
   return m ? `${m[3]}-${m[2]}-${m[1]}` : null;
