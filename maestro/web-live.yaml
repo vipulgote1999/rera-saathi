@@ -1,0 +1,15 @@
+name: "RERA Saathi LIVE zero-key check + assistant mount"
+url: ${LIVE_URL}
+---
+- openLink: ${LIVE_URL}
+- scrollUntilVisible:
+    element: "K K Tathastu"
+    direction: DOWN
+    timeout: 10000
+- tapOn: "K K Tathastu"
+- scrollUntilVisible:
+    element: "Proposed completion date was extended"
+    direction: DOWN
+    timeout: 10000
+- assertVisible: "Proposed completion date was extended"
+- assertVisible: "Seal this check as a receipt"
