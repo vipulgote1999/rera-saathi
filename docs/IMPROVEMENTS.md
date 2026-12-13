@@ -158,6 +158,13 @@ Otari default (all three), 8 actions (FactGate and us).
     isolation test. Live audit now 10 PASS / 0 WARN / 0 FAIL.
 35. Full 7-flow live Maestro suite re-run against production: 7/7 passed.
 
+## Round 17 (done)
+
+35. Audit tool: links.json bindings must sit inside `allowed_peers`
+    (closed mode) — §3.3/§3.2 mutual consistency; invalid links JSON FAILs.
+36. CI now also serves both sites and audits them end-to-end on every push
+    (in addition to unit tests + build checks); run green.
+
 ## Remaining queue
 
 - Host the MCP server (needs the entrant's chosen host account) → then flip
