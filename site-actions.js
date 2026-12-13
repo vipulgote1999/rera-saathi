@@ -19,6 +19,8 @@ class SiteActions {
     actions.register(SiteActions.checkProjectAction());
     actions.register(SiteActions.compareProjectsAction());
     actions.register(SiteActions.parseAndAddProjectAction());
+    actions.register(SiteActions.getAreaGuidanceAction());
+    actions.register(SiteActions.getCityPriceTrendAction());
     actions.register(SiteActions.getLocalityPulseAction());
     actions.register(SiteActions.findSimilarProjectsAction());
     actions.register(SiteActions.getBuilderProfileAction());
@@ -104,6 +106,36 @@ class SiteActions {
         properties: { text: SiteActions.textField("The registry page text exactly as the visitor pasted it.", 20000) },
       },
       execute: (args) => App.page.parseAndAddProject(args.text),
+    };
+  }
+
+  static getAreaGuidanceAction() {
+    return {
+      name: "get_area_guidance_value",
+      description: "Official Maharashtra ASR (Ready Reckoner) guidance value for an area: residential/flats rate per sqm and converted per sq ft, range across published sub-zones, with the source and year. This is the government stamp-duty guidance rate — never present it as a market price. Covered areas are curated Pune zones (Moshi, Borhadewadi, Undri, Baner, Kharadi, Wakad). Read-only.",
+      effect: "read",
+      inputSchema: {
+        type: "object",
+        additionalProperties: false,
+        required: ["area"],
+        properties: { area: SiteActions.textField("Area/locality name, e.g. 'Moshi' or 'Wakad'.", 60) },
+      },
+      execute: (args) => App.page.getAreaGuidance(args.area),
+    };
+  }
+
+  static getCityPriceTrendAction() {
+    return {
+      name: "get_city_price_trend",
+      description: "NHB RESIDEX quarterly house-price index trend for a city (50 cities, HFC valuations, base 2024-25=100): latest quarter/value, quarter-on-quarter and year-on-year change. A city trend benchmark from official data — never present it as a project's price. Read-only.",
+      effect: "read",
+      inputSchema: {
+        type: "object",
+        additionalProperties: false,
+        required: ["city"],
+        properties: { city: SiteActions.textField("City name as in RESIDEX, e.g. 'Pune', 'Mumbai', 'Thane'.", 60) },
+      },
+      execute: (args) => App.page.getCityPriceTrend(args.city),
     };
   }
 
