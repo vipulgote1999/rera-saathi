@@ -115,6 +115,29 @@ export async function auditSite(baseUrl, fetchFn = fetch) {
         }
       }
     }
+    // §3.2 per-hop policy: every peer-network URL an agent may call must be
+    // covered by peer_policy (closed mode: origin in allowed_peers).
+    const policy = manifest.peer_policy ?? {};
+    if (policy.mode !== "open") {
+      const allowed = new Set((manifest.allowed_peers ?? []).map((o) => String(o).replace(/\/$/, "")));
+      for (const a of agents) {
+        for (const t of a.tools ?? []) {
+          if (typeof t === "string" && /^https?:\/\//.test(t)) {
+            const origin = new URL(t).origin;
+            if (!allowed.has(origin)) {
+              local.push(fail(id, `${a.name}: peer ${t} origin ${origin} not in allowed_peers (peer_policy mode=${policy.mode ?? "unset"})`));
+            }
+          }
+        }
+      }
+    }
+    // Builder budget: runtime appends ~2000 chars of CRUSE/tool context;
+    // instructions beyond ~5000 chars per agent risk truncation pressure.
+    for (const a of agents) {
+      if (a.instructions && a.instructions.length > 5000) {
+        local.push(warn(id, `${a.name}: instructions ${a.instructions.length} chars exceed the 5000-char build budget`));
+      }
+    }
     if (local.length === 0) {
       checks.push(pass(id, `${agents.length} agent(s), front "${net.front_man}" resolves, all local tool refs resolve`));
     } else {
