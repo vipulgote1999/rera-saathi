@@ -105,6 +105,15 @@ Otari default (all three), 8 actions (FactGate and us).
     export-download blob verified byte-identical to the stored receipt,
     edited questions persist across reload. Maestro suite now 9 flows.
 
+## Round 10 (done)
+
+27. General spec-audit CLI (`tools/audit-agentic-site.mjs`, zero-dep,
+    importable core + 5 tests): checks manifest/network resolution, agent
+    minimums, toolbox shape, links, bridge, A2A card, CORS. Dogfooding
+    caught the toolbox-agent schema calibration (official build omits
+    function.* there). Passes 9/9 on both our sites (local + live) and
+    audits third-party sites usefully (FactGate: 8 PASS / 1 WARN).
+
 ## Remaining queue
 
 - Host the MCP server (needs the entrant's chosen host account) → then flip

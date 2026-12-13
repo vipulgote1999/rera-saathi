@@ -71,7 +71,9 @@ Android flow on an emulator after `./gradlew assembleDebug` in `android/`
 | `peer/` | Clause Desk peer site (own manifest/network/runtime/bridge) |
 | `android/` | Kotlin WebView companion app |
 | `tests/`, `maestro/` | `node:test` suites; Maestro web + Android flows |
-| `tools/`, `templates/` | Official build/serve/check scripts and templates, copied unchanged |
+| `tools/` (official) | Official build/serve/check scripts, copied unchanged |
+| `tools/audit-agentic-site.mjs` | Our zero-dep MVP 0.3 conformance auditor — run it on any agentic site: `node tools/audit-agentic-site.mjs <siteBaseUrl>` |
+| `templates/` | Official build templates, copied unchanged |
 | `docs/ANALYSIS.md` | Full hackathon analysis (rules, spec, judging, competitors, links) |
 | `docs/SUBMISSION.md` | Devpost submission draft + 90-second video script |
 
