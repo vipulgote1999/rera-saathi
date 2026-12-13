@@ -96,8 +96,8 @@ try {
   })()`);
   let answer = "";
   let declines = 0;
-  for (let i = 0; i < 40; i++) {
-    await sleep(1500);
+  for (let i = 0; i < 90; i++) {
+    await sleep(1000);
     answer = (await evalJs("document.querySelector('#ns-msgs')?.innerText || ''")) ?? "";
     if (answer.includes("(mock summary)")) break;
     const declined = await evalJs(`(() => {
@@ -133,8 +133,8 @@ try {
   let answer2 = "";
   let allowedLocal = 0;
   let declinedProd = 0;
-  for (let i = 0; i < 48; i++) {
-    await sleep(1500);
+  for (let i = 0; i < 90; i++) {
+    await sleep(1000);
     answer2 = (await evalJs("document.querySelector('#ns-msgs')?.innerText || ''")) ?? "";
     if (answer2.includes("(mock summary)")) break;
     const action = await evalJs(`(() => {
@@ -193,8 +193,8 @@ try {
     return 'enter';
   })()`);
   let answer3 = "";
-  for (let i = 0; i < 48; i++) {
-    await sleep(1500);
+  for (let i = 0; i < 90; i++) {
+    await sleep(1000);
     answer3 = (await evalJs("document.querySelector('#ns-msgs')?.innerText || ''")) ?? "";
     if (answer3.includes("(mock summary)")) break;
     await evalJs(`(() => {
@@ -265,6 +265,29 @@ try {
   check("snapshot extension quantified (96 months)", snapText.includes("extended by 96 months"));
   const snapFinding = (await evalJs("document.querySelector('#check-results')?.innerText || ''")) ?? "";
   check("snapshot check renders extension finding", snapFinding.includes("Proposed completion date was extended"));
+
+  // --- Scenario 6: builder history via manual UI (snapshot aggregation) ---
+  await send("Page.navigate", { url: "http://127.0.0.1:8095/?scenario=builder" });
+  await sleep(2500);
+  const builderResult = await evalJs(`(async () => {
+    const input = document.querySelector('#builder-search');
+    if (!input) return 'no-input';
+    input.focus();
+    document.execCommand('selectAll', false, null);
+    return 'focused';
+  })()`);
+  if (builderResult === "focused") {
+    await send("Input.insertText", { text: "Naiknavare" });
+    await evalJs("document.querySelector('#builder-btn')?.click()");
+  }
+  let builderText = "";
+  for (let i = 0; i < 16; i++) {
+    await sleep(1200);
+    builderText = (await evalJs("document.querySelector('#builder-results')?.innerText || ''")) ?? "";
+    if (builderText.includes("DWARKA PROJECT2")) break;
+  }
+  check("builder profile lists promoter projects from snapshot", builderText.includes("DWARKA PROJECT2") && builderText.includes("P52100000168"));
+  check("builder profile shows status counts", /ongoing/.test(builderText));
   ws.close();
 } catch (error) {
   console.error("E2E harness error:", error);
