@@ -1,0 +1,375 @@
+// The RERA Saathi page: registry snapshot, deterministic checks, questions,
+// receipts — and the state object (App.page) that site-actions.js exposes to
+// the agent runtime. Manual UI and agent actions share these methods, so the
+// rules exist in exactly one place.
+import {
+  PROJECTS,
+  SNAPSHOT_NOTE,
+  findIn,
+  searchSnapshot,
+} from "./registry-data.js";
+import {
+  runChecks,
+  compareProjects,
+  buildQuestions,
+  parseRegistryText,
+} from "./check-engine.js";
+import { sealReceipt as sealReceiptHash, verifyChain } from "./receipt.js";
+
+const LS_PROJECTS = "reraSaathi.userProjects.v1";
+const LS_QUESTIONS = "reraSaathi.questions.v1";
+const LS_RECEIPTS = "reraSaathi.receipts.v1";
+
+function todayISO() {
+  return new Date().toISOString().slice(0, 10);
+}
+function loadJSON(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+function saveJSON(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    /* storage full/blocked: page keeps working in-memory */
+  }
+}
+function el(html) {
+  const t = document.createElement("template");
+  t.innerHTML = html.trim();
+  return t.content.firstElementChild;
+}
+function fmtDate(iso) {
+  if (!iso) return "Not on the record provided";
+  const [y, m, d] = iso.split("-");
+  return `${d}/${m}/${y}`;
+}
+function fmtVal(v) {
+  if (v === null || v === undefined) return "—";
+  if (v === true) return "Yes";
+  if (v === false) return "No";
+  return String(v);
+}
+
+export class ReraPage {
+  constructor(doc) {
+    this.doc = doc;
+    this.userProjects = loadJSON(LS_PROJECTS, []);
+    this.questions = loadJSON(LS_QUESTIONS, {});
+    this.receipts = loadJSON(LS_RECEIPTS, []);
+    this.selectedRegNo = null;
+    this.lastFindings = [];
+  }
+
+  start() {
+    const $ = (s) => this.doc.querySelector(s);
+    $("#project-search")?.addEventListener("input", (e) => this.renderSearch(e.target.value));
+    $("#project-results")?.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-regno]");
+      if (btn) this.checkProject(btn.dataset.regno);
+    });
+    $("#check-results")?.addEventListener("click", (e) => {
+      if (e.target.closest("[data-action='seal']")) this.sealReceipt(this.selectedRegNo);
+      if (e.target.closest("[data-action='ask-clause']")) {
+        this.doc.querySelector("#assistant")?.scrollIntoView({ behavior: "smooth" });
+      }
+    });
+    $("#parse-btn")?.addEventListener("click", () => {
+      const text = $("#registry-text")?.value ?? "";
+      const r = this.parseAndAddProject(text);
+      const status = $("#parse-status");
+      if (status) {
+        status.textContent = r.ok
+          ? `Added ${r.project.name} (${r.project.regNo}) from your pasted text. Nothing left this tab.`
+          : r.reason;
+      }
+      if (r.ok) this.renderSearch("");
+    });
+    $("#compare-btn")?.addEventListener("click", () => {
+      const a = $("#compare-a")?.value;
+      const b = $("#compare-b")?.value;
+      this.renderCompare(a, b);
+    });
+    $("#question-list")?.addEventListener("click", (e) => {
+      if (e.target.closest("[data-action='save-questions']")) this.saveQuestionsFromUI();
+    });
+    $("#receipts")?.addEventListener("click", async (e) => {
+      if (e.target.closest("[data-action='verify']")) {
+        const v = await verifyChain(this.receipts);
+        const line = this.doc.querySelector("#receipt-verify-status");
+        if (line) {
+          line.textContent = v.ok
+            ? `Chain verified: ${v.checked} receipt(s), no tampering detected.`
+            : `Chain problem: ${v.problems.join("; ")}`;
+        }
+      }
+      if (e.target.closest("[data-action='export']")) this.exportReceipts();
+    });
+    this.fillCompareSelects();
+    this.renderSearch("");
+    this.renderReceipts();
+    return this;
+  }
+
+  allProjects() {
+    const byReg = new Map();
+    for (const p of [...PROJECTS, ...this.userProjects]) byReg.set(p.regNo, p);
+    return [...byReg.values()];
+  }
+
+  projectSummary(p) {
+    return {
+      regNo: p.regNo,
+      name: p.name,
+      locality: p.locality,
+      district: p.district,
+      promoter: p.promoter,
+      status: p.status,
+      registeredOn: p.registeredOn,
+      completionOriginal: p.completionOriginal,
+      completionRevised: p.completionRevised,
+      landAreaSqm: p.landAreaSqm,
+      penaltyOnRecord: p.penaltyOnRecord,
+      demo: p.demo === true,
+      source: p.source?.label ?? null,
+    };
+  }
+
+  readState() {
+    return {
+      snapshotNote: SNAPSHOT_NOTE,
+      today: todayISO(),
+      ok: true,
+      projects: this.allProjects().map((p) => this.projectSummary(p)),
+      selectedRegNo: this.selectedRegNo,
+      receipts: this.receipts.length,
+      clauseDesk: {
+        label: "Clause Desk (agreement explainer peer site)",
+        url: "https://vipulgote1999.github.io/rera-saathi/peer/clause_desk",
+        localUrl: "http://127.0.0.1:8081/clause_desk",
+      },
+      note: "Verify anything important on maharera.maha.gov.in. This site gives general information, not legal advice, and issues no score or verdict.",
+    };
+  }
+
+  searchProjects(text) {
+    const hits = searchSnapshot(this.allProjects(), text ?? "");
+    return { ok: true, count: hits.length, projects: hits.map((p) => this.projectSummary(p)) };
+  }
+
+  checkProject(regNo) {
+    const p = findIn(this.allProjects(), regNo);
+    if (!p) return { ok: false, reason: `No project record matches "${regNo}". Search the snapshot or paste its registry text.` };
+    const findings = runChecks(p, todayISO());
+    this.selectedRegNo = p.regNo;
+    this.lastFindings = findings;
+    if (!this.questions[p.regNo]) {
+      this.questions[p.regNo] = buildQuestions(findings, p).map((q) => ({ code: q.code, text: q.text }));
+      saveJSON(LS_QUESTIONS, this.questions);
+    }
+    this.renderCheck(p, findings);
+    this.renderQuestions(p.regNo);
+    const search = this.doc.querySelector("#project-search");
+    if (search && document.activeElement !== search) search.value = p.regNo;
+    return {
+      ok: true,
+      project: this.projectSummary(p),
+      checkedOn: todayISO(),
+      findings,
+      questions: this.questions[p.regNo],
+    };
+  }
+
+  compareProjects(regA, regB) {
+    const a = findIn(this.allProjects(), regA);
+    const b = findIn(this.allProjects(), regB);
+    if (!a || !b) return { ok: false, reason: "Both projects must be chosen from the snapshot to compare." };
+    const rows = compareProjects(a, b);
+    this.renderCompare(a.regNo, b.regNo);
+    return { ok: true, a: this.projectSummary(a), b: this.projectSummary(b), rows };
+  }
+
+  parseAndAddProject(text) {
+    const rec = parseRegistryText(text);
+    if (!rec) {
+      return {
+        ok: false,
+        reason: "No MahaRERA registration number (like P52100080148) found in that text. Copy the project-details page text and try again. Nothing was added.",
+      };
+    }
+    const existing = this.userProjects.findIndex((p) => p.regNo === rec.regNo);
+    if (existing >= 0) this.userProjects[existing] = rec;
+    else this.userProjects.push(rec);
+    saveJSON(LS_PROJECTS, this.userProjects);
+    this.fillCompareSelects();
+    this.checkProject(rec.regNo);
+    return { ok: true, project: this.projectSummary(rec) };
+  }
+
+  getQuestions(regNo) {
+    const p = findIn(this.allProjects(), regNo ?? this.selectedRegNo);
+    if (!p) return { ok: false, reason: "Check a project first, then its questions are built from the findings." };
+    return { ok: true, regNo: p.regNo, questions: this.questions[p.regNo] ?? buildQuestions(runChecks(p, todayISO()), p) };
+  }
+
+  updateQuestions(regNo, questions) {
+    const p = findIn(this.allProjects(), regNo);
+    if (!p || !Array.isArray(questions) || questions.length === 0) {
+      return { ok: false, reason: "Give a project and at least one question text." };
+    }
+    const clean = questions
+      .map((q) => (typeof q === "string" ? q : q?.text) ?? "")
+      .map((s) => String(s).trim())
+      .filter(Boolean)
+      .slice(0, 20)
+      .map((text) => ({ code: "edited", text }));
+    if (clean.length === 0) return { ok: false, reason: "No usable question text was given." };
+    this.questions[p.regNo] = clean;
+    saveJSON(LS_QUESTIONS, this.questions);
+    this.renderQuestions(p.regNo);
+    return { ok: true, regNo: p.regNo, questions: clean };
+  }
+
+  async sealReceipt(regNo) {
+    const p = findIn(this.allProjects(), regNo ?? this.selectedRegNo);
+    if (!p) return { ok: false, reason: "Check a project before sealing a receipt." };
+    const findings = runChecks(p, todayISO());
+    if (findings.length === 0) {
+      return { ok: false, reason: "This check produced no findings to seal. The receipt binds the findings shown, so there is nothing to seal yet." };
+    }
+    const payload = {
+      regNo: p.regNo,
+      name: p.name,
+      checkedOn: todayISO(),
+      findings: findings.map((f) => ({ code: f.code, evidence: f.evidence })),
+      snapshotNote: SNAPSHOT_NOTE,
+    };
+    const receipt = await sealReceiptHash(payload, this.receipts[this.receipts.length - 1] ?? null);
+    this.receipts.push(receipt);
+    saveJSON(LS_RECEIPTS, this.receipts);
+    this.renderReceipts();
+    return { ok: true, receipt };
+  }
+
+  exportReceipts() {
+    const blob = new Blob([JSON.stringify(this.receipts, null, 2)], { type: "application/json" });
+    const a = this.doc.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "rera-saathi-receipts.json";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  // ---- rendering ----
+  renderSearch(text) {
+    const box = this.doc.querySelector("#project-results");
+    if (!box) return;
+    const hits = searchSnapshot(this.allProjects(), text);
+    box.replaceChildren(
+      ...hits.map((p) =>
+        el(`<li><button type="button" data-regno="${p.regNo}" class="project-hit">
+          <strong>${p.name}</strong>
+          <span>${p.regNo} · ${p.locality}, ${p.district} · ${p.status ?? "status unknown"}${p.demo ? " · DEMO record" : ""}</span>
+        </button></li>`),
+      ),
+    );
+    if (hits.length === 0) {
+      box.append(el(`<li class="empty">No snapshot record matches. Paste registry-page text below to check any real project — it stays in this tab.</li>`));
+    }
+  }
+
+  renderCheck(p, findings) {
+    const box = this.doc.querySelector("#check-results");
+    if (!box) return;
+    const rows = findings.length
+      ? findings
+          .map(
+            (f) => `<tr><td>${f.title}</td><td>${Object.entries(f.evidence)
+              .map(([k, v]) => `${k}: <strong>${fmtVal(v)}</strong>`)
+              .join("<br>")}</td><td>${f.source}</td></tr>`,
+          )
+          .join("")
+      : `<tr><td colspan="3">No findings: on the record provided, the completion date was not extended, is not past, and no penalty or status note applies. Absence of a finding is not a promise about the project.</td></tr>`;
+    box.innerHTML = `
+      <h3>${p.name} <span class="muted">(${p.regNo})</span></h3>
+      <p class="muted">${p.locality}, ${p.district} · Promoter: ${p.promoter ?? "not on record provided"} ·
+        Registered ${fmtDate(p.registeredOn)} · Status: ${p.status ?? "unknown"} ·
+        Completion: ${fmtDate(p.completionOriginal)} → ${fmtDate(p.completionRevised)} ·
+        Land: ${p.landAreaSqm ?? "—"} sq m ${p.demo ? "· <strong>DEMO record</strong>" : ""}</p>
+      <table><thead><tr><th>Finding (evidence, not a verdict)</th><th>Values</th><th>Source</th></tr></thead>
+      <tbody>${rows}</tbody></table>
+      <p class="actions">
+        <button type="button" data-action="seal">Seal this check as a receipt</button>
+        <button type="button" data-action="ask-clause">Ask what a clause means</button>
+      </p>
+      <p class="muted">Questions for the promoter are built below from these findings. The assistant can explain any row — and, after you agree on a consent card, ask the Clause Desk peer site what an agreement clause means (clause topic only, never your documents).</p>`;
+  }
+
+  fillCompareSelects() {
+    for (const id of ["#compare-a", "#compare-b"]) {
+      const sel = this.doc.querySelector(id);
+      if (!sel) continue;
+      sel.replaceChildren(
+        ...this.allProjects().map((p) => {
+          const o = sel.ownerDocument.createElement("option");
+          o.value = p.regNo;
+          o.textContent = `${p.name} (${p.regNo})`;
+          return o;
+        }),
+      );
+    }
+    const a = this.doc.querySelector("#compare-a");
+    const b = this.doc.querySelector("#compare-b");
+    if (a && b && b.value === a.value) b.selectedIndex = Math.min(1, b.options.length - 1);
+  }
+
+  renderCompare(regA, regB) {
+    const box = this.doc.querySelector("#compare-results");
+    const a = findIn(this.allProjects(), regA);
+    const b = findIn(this.allProjects(), regB);
+    if (!box || !a || !b) return;
+    const rows = compareProjects(a, b)
+      .map(
+        (r) => `<tr${r.differs ? ' class="differs"' : ""}><th>${r.label}</th><td>${fmtVal(r.a)}</td><td>${fmtVal(r.b)}</td></tr>`,
+      )
+      .join("");
+    box.innerHTML = `<table><thead><tr><th></th><th>${a.name}</th><th>${b.name}</th></tr></thead><tbody>${rows}</tbody></table>
+      <p class="muted">Different values are highlighted. Comparison shows registry facts side by side — it does not rank or recommend.</p>`;
+  }
+
+  renderQuestions(regNo) {
+    const box = this.doc.querySelector("#question-list");
+    if (!box) return;
+    const qs = this.questions[regNo] ?? [];
+    box.innerHTML = `
+      <p class="muted">Built by code from the findings for ${regNo}. Edit freely — saved only in this tab.</p>
+      ${qs.map((q, i) => `<label class="q-row">Q${i + 1}<textarea rows="2" data-q="${i}">${q.text.replace(/</g, "&lt;")}</textarea></label>`).join("")}
+      <p><button type="button" data-action="save-questions">Save questions</button></p>`;
+  }
+
+  saveQuestionsFromUI() {
+    const regNo = this.selectedRegNo;
+    if (!regNo) return;
+    const texts = [...this.doc.querySelectorAll("#question-list textarea")].map((t) => t.value);
+    this.updateQuestions(regNo, texts);
+  }
+
+  renderReceipts() {
+    const box = this.doc.querySelector("#receipt-list");
+    if (!box) return;
+    if (this.receipts.length === 0) {
+      box.innerHTML = `<li class="empty">No sealed receipts yet. Run a check, then “Seal this check as a receipt”.</li>`;
+      return;
+    }
+    box.innerHTML = this.receipts
+      .map(
+        (r, i) =>
+          `<li><strong>Receipt ${i + 1}</strong> — ${r.payload.name} (${r.payload.regNo}), checked ${r.payload.checkedOn}, ${r.payload.findings.length} finding(s)<br><span class="hash">SHA-256 ${r.hash.slice(0, 16)}…</span></li>`,
+      )
+      .join("");
+  }
+}
