@@ -146,6 +146,12 @@ Otari default (all three), 8 actions (FactGate and us).
     Both live sites remain 9 PASS / 0 WARN / 0 FAIL under the stricter
     checks. `.nvmrc` pins Node 22 alongside package.json engines.
 
+## Round 15 (done)
+
+33. Audit tool: manifest↔network sample-query drift WARN and missing
+    `llm_config.model_name` WARN (mock-1 placeholder trap). Both live sites
+    remain 9 PASS / 0 WARN / 0 FAIL; FactGate control unchanged (8/1/0).
+
 ## Remaining queue
 
 - Host the MCP server (needs the entrant's chosen host account) → then flip
