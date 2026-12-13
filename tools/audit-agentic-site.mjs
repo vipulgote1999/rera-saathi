@@ -131,6 +131,22 @@ export async function auditSite(baseUrl, fetchFn = fetch) {
         }
       }
     }
+    // Manifest vs network sample-query drift (builders keep these in sync;
+    // drift means the chat hints and the network disagree).
+    const manifestSamples = net.sample_queries;
+    const networkSamples = network.metadata?.sample_queries;
+    if (Array.isArray(manifestSamples) && Array.isArray(networkSamples)) {
+      const a = new Set(manifestSamples);
+      const b = new Set(networkSamples);
+      const drift = a.size !== b.size || [...a].some((s) => !b.has(s));
+      if (drift) local.push(warn(id, "sample_queries differ between manifest and network metadata"));
+    }
+    // Model hint: without llm_config.model_name the runtime may fall back
+    // to its "mock-1" placeholder (builder convention).
+    const anyInstructions = agents.some((a) => a.instructions);
+    if (anyInstructions && !network.llm_config?.model_name) {
+      local.push(warn(id, "no llm_config.model_name — runtime may send its mock-1 placeholder to the visitor's provider"));
+    }
     // Builder budget: runtime appends ~2000 chars of CRUSE/tool context;
     // instructions beyond ~5000 chars per agent risk truncation pressure.
     for (const a of agents) {
