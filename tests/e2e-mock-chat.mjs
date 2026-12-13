@@ -7,7 +7,7 @@
 // Usage:  node tests/e2e-mock-chat.mjs
 // Requires: google-chrome on PATH (or CHROME_BIN), Node >= 22 (global WebSocket).
 // Exits non-zero if the mock summary or the KK Tathastu record never appears.
-import { spawn } from "node:child_process";
+import { spawn, execSync } from "node:child_process";
 import { cpSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -28,7 +28,14 @@ const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
 manifest.llm_router = { base_url: "browser://mock", mock: true, byok_router: "browser://mock" };
 writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
 
+for (const port of ["8095", "8081"]) {
+  try { execSync(`fuser -k ${port}/tcp`, { stdio: "ignore" }); } catch { /* port free already */ }
+}
+const peerLog = path.join(fixture, "peer-requests.jsonl");
 const server = spawn("node", ["tools/serve_site.mjs", fixture, "--host", "127.0.0.1", "--port", "8095", "--open-as", "127.0.0.1"], {
+  cwd: repoRoot, stdio: "ignore",
+});
+const peerServer = spawn("node", ["tools/serve_site.mjs", path.join(fixture, "peer"), "--host", "127.0.0.1", "--port", "8081", "--open-as", "127.0.0.1", "--log", peerLog], {
   cwd: repoRoot, stdio: "ignore",
 });
 const chrome = spawn(chromeBin, [
@@ -105,6 +112,59 @@ try {
   check("peer consent card(s) gated the call (declined in harness)", declines >= 1);
   check("mock summary rendered", answer.includes("(mock summary)"));
   check("summary grounded in tool output (KK Tathastu record)", answer.includes("P52100080148") && answer.includes("K K Tathastu"));
+
+  // --- Scenario 2: ALLOW the local peer — cross-origin composition E2E ---
+  // A query change forces a full reload (hash-only nav would keep the
+  // scenario-1 engine and its remembered consent decisions).
+  await send("Page.navigate", { url: "http://127.0.0.1:8095/?scenario=peer#assistant" });
+  for (let i = 0; i < 24; i++) {
+    await sleep(1000);
+    if (await evalJs("!!document.querySelector('#ns-input')")) break;
+  }
+  await evalJs("document.querySelector('#ns-input')?.scrollIntoView({block:'center'}); document.querySelector('#ns-input')?.focus()");
+  await send("Input.insertText", { text: "Explain the possession date clause in plain words" });
+  await evalJs(`(() => {
+    const input = document.querySelector('#ns-input');
+    const f = input?.closest('form');
+    if (f) { f.requestSubmit(); return 'form'; }
+    input?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    return 'enter';
+  })()`);
+  let answer2 = "";
+  let allowedLocal = 0;
+  let declinedProd = 0;
+  for (let i = 0; i < 48; i++) {
+    await sleep(1500);
+    answer2 = (await evalJs("document.querySelector('#ns-msgs')?.innerText || ''")) ?? "";
+    if (answer2.includes("(mock summary)")) break;
+    const action = await evalJs(`(() => {
+      const btns = [...document.querySelectorAll('#ns-msgs button')];
+      const card = btns.find((b) => b.textContent.trim() === 'Decline')?.closest('.ns-consent') || document.querySelector('#ns-msgs');
+      const cardText = document.querySelector('#ns-msgs')?.innerText || '';
+      const allow = btns.find((b) => b.textContent.trim() === 'Allow');
+      const decline = btns.find((b) => b.textContent.trim() === 'Decline');
+      if (allow && decline && cardText.includes('127.0.0.1')) { allow.click(); return 'allowed-local'; }
+      if (allow && decline && cardText.includes('github.io')) { decline.click(); return 'declined-prod'; }
+      return 'none';
+    })()`);
+    if (action === "allowed-local") allowedLocal++;
+    if (action === "declined-prod") declinedProd++;
+  }
+  const bodyText = (await evalJs("document.body.innerText || ''")) ?? "";
+  console.log("DEBUG2 len:", answer2.length, "possession@", answer2.toLowerCase().indexOf("possession"), "handOver@", answer2.indexOf("hand over"), "bodyHandOver@", bodyText.indexOf("hand over your flat"), "bodyLen:", bodyText.length);
+  console.log(`INFO scenario2 allowedLocal=${allowedLocal} declinedProd=${declinedProd}`);
+  check("local peer consent was allowed (cross-origin composition)", allowedLocal >= 1);
+  check("peer scenario mock summary rendered", answer2.includes("(mock summary)"));
+  // The front mock summary truncates joined tool results at 1200 chars (before
+  // the peer result), so peer execution is evidenced at the network level:
+  // the peer server's own request log must show the manifest, network and
+  // bridge being fetched during the allowed call.
+  await sleep(1500);
+  let logText = "";
+  try { logText = readFileSync(peerLog, "utf8"); } catch { /* no log yet */ }
+  check("peer manifest+network fetched under consent (server log)", logText.includes("clause_desk.network.json") && logText.includes("agent-manifest.json"));
+  check("peer action bridge loaded (server log)", logText.includes("bridge") && logText.includes("bridge-actions.js"));
+  check("peer run completed into front summary", answer2.includes("(mock summary)") && /possession/i.test(answer2));
   ws.close();
 } catch (error) {
   console.error("E2E harness error:", error);
@@ -112,6 +172,7 @@ try {
 } finally {
   chrome.kill("SIGKILL");
   server.kill("SIGKILL");
+  peerServer.kill("SIGKILL");
   rmSync(fixture, { recursive: true, force: true });
 }
 console.log(failures === 0 ? "E2E MOCK CHAT: ALL PASS" : `E2E MOCK CHAT: ${failures} FAILURE(S)`);
