@@ -1,0 +1,17 @@
+name: "Deep link ?project= auto-checks, integrity fingerprints compute"
+url: ${SITE_URL}
+---
+- openLink: ${SITE_URL}?project=P52100080148
+- scrollUntilVisible:
+    element: "Proposed completion date was extended"
+    direction: DOWN
+    timeout: 12000
+- assertVisible: "Proposed completion date was extended"
+- assertVisible: "Copy summary"
+- openLink: ${SITE_URL}#integrity
+- scrollUntilVisible:
+    element: "Fingerprint published files"
+    direction: DOWN
+    timeout: 10000
+- tapOn: "Fingerprint published files"
+- assertVisible: "agent-manifest.json"

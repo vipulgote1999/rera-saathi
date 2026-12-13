@@ -1,0 +1,16 @@
+name: "Language toggle switches nav to Hindi and back"
+url: ${SITE_URL}
+---
+# Maestro's text matcher does not handle Devanagari combining marks, and
+# its UP-scroll search is unreliable after a tap, so this flow asserts on
+# the always-visible sticky header: English nav text disappears in Hindi
+# and returns in English. The first tap normalises persisted language.
+# (Screenshots from Maestro runs show the rendered Hindi hero/headings.)
+- openLink: ${SITE_URL}
+- tapOn: "English"
+- assertVisible: "Check a project"
+- tapOn: "हिंदी"
+- assertNotVisible: "Check a project"
+- assertVisible: "English"
+- tapOn: "English"
+- assertVisible: "Check a project"
