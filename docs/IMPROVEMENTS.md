@@ -129,6 +129,16 @@ Otari default (all three), 8 actions (FactGate and us).
     tree with only the copied files; `docker build` untested here (socket
     permissions) — stated honestly. CI + live-site badges in README.
 
+## Round 13 (done)
+
+30. Audit tool hardening: unresolved `${}` substitution detection in the
+    published network (spec §2 fully-resolved requirement) and A2A card
+    content validation (JSON validity, skills, endpoint declaration).
+    Still 9/9 PASS on both live sites; new checks unit-tested.
+31. Minimal `package.json` (type:module, engines node>=22, test/check/audit/
+    serve/mcp scripts) — zero dependencies added; full suite verified green
+    under explicit ESM.
+
 ## Remaining queue
 
 - Host the MCP server (needs the entrant's chosen host account) → then flip
