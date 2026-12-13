@@ -173,12 +173,35 @@ export async function auditSite(baseUrl, fetchFn = fetch) {
     checks.push(pass("manifest.peer_policy", `mode=${manifest.peer_policy.mode}`));
   }
 
-  // §3.3 links.json (publisher peer bindings)
+  // §3.3 links.json (publisher peer bindings) + §3.2 policy consistency:
+  // every binding URL's origin must be covered by peer_policy (closed mode).
   try {
     const r = await fetchText(fetchFn, resolveUrl(base, "links.json"));
-    checks.push(r.status === 200
-      ? pass("links.json", "publisher peer link map present")
-      : warn("links.json", `GET links.json -> ${r.status} (needed only when the network uses symbolic peer names)`));
+    if (r.status !== 200) {
+      checks.push(warn("links.json", `GET links.json -> ${r.status} (needed only when the network uses symbolic peer names)`));
+    } else {
+      let links = null;
+      try { links = JSON.parse(r.text); } catch { /* handled below */ }
+      if (!links || typeof links !== "object") {
+        checks.push(fail("links.json", "links.json present but not valid JSON object"));
+      } else {
+        const bindings = Object.values(links.networks ?? {}).flatMap((v) => Object.values(v ?? {}));
+        const policy = manifest.peer_policy ?? {};
+        if (policy.mode !== "open") {
+          const allowed = new Set((manifest.allowed_peers ?? []).map((o) => String(o).replace(/\/$/, "")));
+          const bad = bindings.filter((u) => {
+            try { return !allowed.has(new URL(u).origin); } catch { return true; }
+          });
+          if (bad.length > 0) {
+            checks.push(fail("links.json", `binding(s) outside allowed_peers: ${bad.join(", ")}`));
+          } else {
+            checks.push(pass("links.json", `peer link map present (${bindings.length} binding(s), all within peer policy)`));
+          }
+        } else {
+          checks.push(pass("links.json", `peer link map present (${bindings.length} binding(s), open peer policy)`));
+        }
+      }
+    }
   } catch (error) {
     checks.push(warn("links.json", `links.json: ${error.message}`));
   }
