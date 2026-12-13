@@ -33,7 +33,7 @@ Live: https://vipulgote1999.github.io/rera-saathi/ · Peer: https://vipulgote199
 
 ```bash
 node --version   # needs Node >= 22 for the official build scripts
-node --test tests/                                        # engine + receipt tests
+node --test tests/*.test.mjs                              # engine + receipt + clause tests
 node tools/build_network.mjs rera_saathi.hocon --manifest agent-manifest.json --check
 node tools/build_network.mjs peer/clause_desk.hocon --manifest peer/agent-manifest.json --check
 node tools/serve_site.mjs . --port 8090 --open-as 127.0.0.1        # main site
