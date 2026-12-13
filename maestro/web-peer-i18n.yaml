@@ -1,0 +1,13 @@
+name: "Clause Desk language toggle switches nav to Hindi and back"
+url: ${PEER_URL}
+---
+# Same ASCII-signal approach as web-i18n.yaml (Maestro matcher cannot
+# handle Devanagari combining marks). First tap normalises language.
+- openLink: ${PEER_URL}
+- tapOn: "English"
+- assertVisible: "Clause library"
+- tapOn: "हिंदी"
+- assertNotVisible: "Clause library"
+- assertVisible: "English"
+- tapOn: "English"
+- assertVisible: "Clause library"
