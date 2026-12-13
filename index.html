@@ -17,18 +17,19 @@
   <header class="site-header">
     <div class="brand"><span class="brand-mark" aria-hidden="true">✓</span> RERA&nbsp;Saathi</div>
     <nav aria-label="Page">
-      <a href="#check">Check a project</a>
-      <a href="#add">Paste registry text</a>
-      <a href="#compare">Compare</a>
-      <a href="#assistant">Ask the assistant</a>
-      <a href="#receipts">Receipts</a>
+      <a href="#check" data-i18n="nav.check">Check a project</a>
+      <a href="#add" data-i18n="nav.add">Paste registry text</a>
+      <a href="#compare" data-i18n="nav.compare">Compare</a>
+      <a href="#assistant" data-i18n="nav.assistant">Ask the assistant</a>
+      <a href="#receipts" data-i18n="nav.receipts">Receipts</a>
+    <span class="lang-toggle" role="group" aria-label="Language / भाषा"><button type="button" data-lang-toggle="en" aria-pressed="true">English</button><button type="button" data-lang-toggle="hi" aria-pressed="false" lang="hi">हिंदी</button><button type="button" data-lang-toggle="mr" aria-pressed="false" lang="mr">मराठी</button></span>
     </nav>
   </header>
 
   <main>
     <section class="hero" aria-labelledby="hero-heading">
-      <h1 id="hero-heading">Before you book, read what the registry actually says.</h1>
-      <p>MahaRERA pages bury two dates that matter — the <strong>original</strong> and the
+      <h1 id="hero-heading" data-i18n="hero.title">Before you book, read what the registry actually says.</h1>
+      <p data-i18n="hero.lead">MahaRERA pages bury two dates that matter — the <strong>original</strong> and the
       <strong>revised</strong> completion date — inside dense PDFs. RERA Saathi pulls them out,
       computes the difference in code, and shows you the evidence rows with their source.
       No score. No verdict. Just the facts a buyer should ask about.</p>
@@ -42,8 +43,8 @@
     </section>
 
     <section id="check" aria-labelledby="check-heading">
-      <h2 id="check-heading">Check a project</h2>
-      <label for="project-search">Project name, locality, or registration number</label>
+      <h2 id="check-heading" data-i18n="check.heading">Check a project</h2>
+      <label for="project-search" data-i18n="check.label">Project name, locality, or registration number</label>
       <input id="project-search" type="search" placeholder="Try P52100080148 or KK Tathastu" autocomplete="off">
       <ul id="project-results" class="project-results" aria-live="polite"></ul>
       <div id="check-results" aria-live="polite">
@@ -52,7 +53,7 @@
     </section>
 
     <section id="add" aria-labelledby="add-heading">
-      <h2 id="add-heading">Check any real project: paste its registry text</h2>
+      <h2 id="add-heading" data-i18n="add.heading">Check any real project: paste its registry text</h2>
       <p>Open the project on <a href="https://maharera.maha.gov.in/" target="_blank" rel="noopener">maharera.maha.gov.in</a>,
       copy the project-details text, and paste it here. It is parsed <strong>locally in your browser</strong> —
       nothing is uploaded, and fields the text does not show stay blank rather than guessed.</p>
@@ -63,7 +64,7 @@
     </section>
 
     <section id="compare" aria-labelledby="compare-heading">
-      <h2 id="compare-heading">Compare two projects</h2>
+      <h2 id="compare-heading" data-i18n="compare.heading">Compare two projects</h2>
       <div class="compare-controls">
         <label>Project A <select id="compare-a"></select></label>
         <label>Project B <select id="compare-b"></select></label>
@@ -73,12 +74,12 @@
     </section>
 
     <section id="questions" aria-labelledby="questions-heading">
-      <h2 id="questions-heading">Questions to ask the promoter</h2>
+      <h2 id="questions-heading" data-i18n="questions.heading">Questions to ask the promoter</h2>
       <div id="question-list"><p class="muted">Run a check first — questions are drafted from its findings.</p></div>
     </section>
 
     <section id="receipts" aria-labelledby="receipts-heading">
-      <h2 id="receipts-heading">Sealed check receipts</h2>
+      <h2 id="receipts-heading" data-i18n="receipts.heading">Sealed check receipts</h2>
       <p>Sealing binds the exact findings shown into a SHA-256 hash chain in this tab.
       Tamper with any receipt and verification fails.</p>
       <ul id="receipt-list"></ul>
@@ -90,7 +91,7 @@
     </section>
 
     <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
-      <h2 id="assistant-heading">Ask RERA Saathi</h2>
+      <h2 id="assistant-heading" data-i18n="assistant.heading">Ask RERA Saathi</h2>
       <p>The assistant explains evidence rows in plain words, drafts follow-ups, and — only
       after you agree on a consent card — asks the Clause Desk peer site what an agreement
       clause means. It sends the clause topic only, never your name or documents.
@@ -108,7 +109,7 @@
       </div>
     </section>
     <section id="integrity" aria-labelledby="integrity-heading">
-      <h2 id="integrity-heading">Verify this site&rsquo;s published agent files</h2>
+      <h2 id="integrity-heading" data-i18n="integrity.heading">Verify this site&rsquo;s published agent files</h2>
       <p>Other sites&rsquo; agents load our <code>agent-manifest.json</code> and network definition.
       Fingerprint the exact bytes served right now (SHA-256, computed in your browser) so you can
       pin what you approved and spot silent changes later.</p>
