@@ -1,0 +1,21 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Unit tests (zero dependencies)
+        run: node --test tests/*.test.mjs
+      - name: Main network conformance build check
+        run: node tools/build_network.mjs rera_saathi.hocon --manifest agent-manifest.json --check
+      - name: Peer network conformance build check
+        run: node tools/build_network.mjs peer/clause_desk.hocon --manifest peer/agent-manifest.json --check
