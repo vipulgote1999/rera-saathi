@@ -40,3 +40,21 @@ Otari default (all three), 8 actions (FactGate and us).
 7. MCP server (`mcp/server.mjs`, zero deps): `initialize`, `tools/list`, `tools/call`
    over snapshot reads; Node integration tests; honest `available:false` until hosted.
 8. Parser robustness is already covered by tests (unknown fields stay null).
+
+## Round 2 (done)
+
+9. Peer Clause Desk EN/HI/MR parity (own bundle, toggle, tests, Maestro local+live).
+10. Deep links everywhere: main `?project=` / `?compare=`, peer `?clause=<id>`
+    (scroll + highlight); Maestro flows local + live.
+11. Lighthouse: Accessibility/Performance/SEO/Best-Practices all 100 (local).
+12. Runtime JS deferred until assistant nears viewport; sample-text demo button;
+    promoter extraction + date-format variants in parser; PWA manifest.
+13. Seal-receipt Maestro flow (local + live); CDP-verified verify status text.
+
+## Remaining queue
+
+- Host the MCP server (needs the entrant's chosen host account) → then flip
+  `agent_mcp.available` and add the MCP descriptor to the network (steps in
+  `mcp/README.md`).
+- Signed-APK on-emulator launch capture (interrupted twice by host restarts).
+- Upstream PR cognizant-ai-labs/agentic-web#207 — OPEN, awaiting maintainer.
