@@ -1,7 +1,107 @@
 // Project intelligence over the registry snapshot: builder profiles,
-// per-sqft pricing from user-supplied numbers, and a determinstic
-// caution sheet. Pure functions over registry records — no model, no
-// invented market data. Anything not in the record stays absent.
+// delay analytics, locality aggregates, similar projects, per-sqft
+// pricing from user-supplied numbers, and a determinstic caution sheet.
+// Pure functions over registry records — no model, no invented market
+// data. Anything not in the record stays absent.
+import { monthsBetween } from "./check-engine.js";
+
+/**
+ * Delay statistics over a record set (definitions printed in UI):
+ * - dated: records with both completion dates
+ * - extended: revised completion after original (monthsAdded > 0)
+ * - overdue: revised completion already past today, excluding completed/
+ *   deregistered records (finished projects can't be "overdue" however
+ *   late they were — their delay shows in extended instead)
+ */
+export function delayStats(records, todayISO) {
+  let dated = 0;
+  let extended = 0;
+  let overdue = 0;
+  let monthsSum = 0;
+  let monthsMax = 0;
+  for (const r of records ?? []) {
+    const orig = r.completionOriginal;
+    const rev = r.completionRevised;
+    if (orig && rev) {
+      dated++;
+      const added = monthsBetween(orig, rev);
+      if (added !== null && added > 0) {
+        extended++;
+        monthsSum += added;
+        if (added > monthsMax) monthsMax = added;
+      }
+    }
+    const finished = r.statusCode === 2 || r.statusCode === 5 || /completed|deregistered/i.test(r.status ?? "");
+    if (rev && todayISO && rev < todayISO && !finished) overdue++;
+  }
+  const pct = (n, d) => (d > 0 ? Math.round((n / d) * 1000) / 10 : null);
+  return {
+    dated,
+    extended,
+    extendedSharePct: pct(extended, dated),
+    avgMonthsAdded: extended > 0 ? Math.round((monthsSum / extended) * 10) / 10 : null,
+    maxMonthsAdded: extended > 0 ? monthsMax : null,
+    overdue,
+    overdueSharePct: pct(overdue, records?.length ?? 0),
+    definitions:
+      "extended = revised completion after original (among dated records); overdue = revised date already past among records not marked completed/deregistered.",
+  };
+}
+
+/**
+ * Aggregate a place (district, taluka or pincode substring) over records.
+ * Returns null when nothing matches.
+ */
+export function localityPulse(records, placeQuery, todayISO) {
+  const q = String(placeQuery ?? "").trim().toLowerCase();
+  if (!q) return null;
+  const mine = (records ?? []).filter((r) =>
+    [r.district, r.locality, r.taluka, r.pincode].some((v) => String(v ?? "").toLowerCase().includes(q)),
+  );
+  if (mine.length === 0) return null;
+  const byStatus = {};
+  for (const r of mine) {
+    const key = r.statusCode !== undefined && r.statusCode !== null ? STATUS_KEY_BY_CODE[r.statusCode] : (r.status ?? "unknown").toLowerCase();
+    byStatus[key] = (byStatus[key] ?? 0) + 1;
+  }
+  return {
+    query: placeQuery,
+    totalProjects: mine.length,
+    byStatus,
+    delay: delayStats(mine, todayISO),
+    coverageNote: "Counts over this snapshot's records only (Pune district expanded snapshot + built-ins + your pasted records).",
+  };
+}
+
+/**
+ * Projects similar to a target: same district, revised completion within
+ * ±18 months of the target's. Sorted by closest completion, then name.
+ */
+export function similarProjects(records, regNo, limit = 5) {
+  const list = records ?? [];
+  const target = list.find((r) => r.regNo === regNo);
+  if (!target || !target.completionRevised) return [];
+  const scored = [];
+  for (const r of list) {
+    if (r.regNo === target.regNo) continue;
+    if ((r.district ?? "").toLowerCase() !== (target.district ?? "").toLowerCase()) continue;
+    if (!r.completionRevised) continue;
+    const diff = monthsBetween(target.completionRevised, r.completionRevised);
+    if (diff === null || Math.abs(diff) > 18) continue;
+    scored.push({ r, diff });
+  }
+  scored.sort((a, b) => Math.abs(a.diff) - Math.abs(b.diff) || a.r.name.localeCompare(b.r.name));
+  return scored.slice(0, limit).map(({ r, diff }) => ({
+    regNo: r.regNo,
+    name: r.name,
+    locality: r.locality,
+    district: r.district,
+    status: r.status,
+    completionRevised: r.completionRevised,
+    monthsFromTarget: diff,
+    units: typeof r.units === "number" ? r.units : null,
+  }));
+}
 
 const STATUS_KEY_BY_CODE = ["ongoing", "ongoing_extended", "completed", "lapsed", "abeyance", "deregistered"];
 
@@ -10,7 +110,7 @@ const STATUS_KEY_BY_CODE = ["ongoing", "ongoing_extended", "completed", "lapsed"
  * substring match, trimmed). Status counts use the snapshot statusCode
  * when present (extended is distinguishable), else the display status.
  */
-export function builderProfile(records, promoterQuery) {
+export function builderProfile(records, promoterQuery, todayISO = new Date().toISOString().slice(0, 10)) {
   const q = String(promoterQuery ?? "").trim().toLowerCase();
   if (!q) return null;
   const mine = (records ?? []).filter((r) =>
@@ -36,6 +136,7 @@ export function builderProfile(records, promoterQuery) {
     totalProjects: mine.length,
     byStatus,
     extendedCount: extended,
+    delay: delayStats(mine, todayISO),
     unitsKnown: withUnits,
     totalUnits: withUnits > 0 ? totalUnits : null,
     projects: mine.map((r) => ({
