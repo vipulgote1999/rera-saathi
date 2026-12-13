@@ -16,6 +16,8 @@ Every claim below was produced by executing the named command/flow in this repo.
 | Live endpoints | curl status sweep | 200 for `/`, `agent-manifest.json`, `rera_saathi.network.json`, `links.json`, `.well-known/agent-card.json`, `.well-known/nsdeploy.json`, `/peer/` equivalents, both `bridge/action-bridge.html` (`.nojekyll` fix included) |
 | Browser inspection | Playwright + Maestro Chromium hierarchy | Assistant boots: 8 website actions listed, partner networks Clause Desk (prod + local) shown in "Agents working for you", key-required guidance correct, zero-key workbench unaffected |
 
+| Lighthouse (local site) | `npx lighthouse http://127.0.0.1:8090/ --only-categories=accessibility,best-practices` | **Accessibility 100, Best Practices 100**, zero failing binary audits (automated subset only — not a full WCAG conformance claim) |
+
 Screenshots: `docs/shots/web-home.png`, `docs/shots/web-check.png`, `docs/shots/web-check-timeline.png`, `docs/shots/web-hindi.png`, `docs/shots/android-app.png`. Improvement-round method + competitor RE findings: `docs/IMPROVEMENTS.md`.
 
 Upstream listing: PR https://github.com/cognizant-ai-labs/agentic-web/pull/207 adds RERA Saathi to `docs/agentic_websites.md`.
