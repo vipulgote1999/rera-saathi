@@ -1,0 +1,9 @@
+name: "Clause deep link ?clause=possession_date highlights the clause"
+url: ${PEER_URL}
+---
+- openLink: ${PEER_URL}?clause=possession_date
+- scrollUntilVisible:
+    element: "Possession date"
+    direction: DOWN
+    timeout: 12000
+- assertVisible: "Watch for:"

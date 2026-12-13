@@ -1,0 +1,14 @@
+name: "Compare deep link ?compare= renders the comparison table"
+url: ${SITE_URL}
+---
+- openLink: ${SITE_URL}?compare=P52100080148,P52100070001
+- scrollUntilVisible:
+    element: "Green Acres Enclave (Demo)"
+    direction: DOWN
+    timeout: 12000
+- scrollUntilVisible:
+    element: "18200"
+    direction: DOWN
+    timeout: 12000
+    visibilityPercentage: 50
+- assertVisible: "18200"
