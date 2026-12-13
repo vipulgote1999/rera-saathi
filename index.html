@@ -107,6 +107,14 @@
         <div data-ns-slot="settings"></div>
       </div>
     </section>
+    <section id="integrity" aria-labelledby="integrity-heading">
+      <h2 id="integrity-heading">Verify this site&rsquo;s published agent files</h2>
+      <p>Other sites&rsquo; agents load our <code>agent-manifest.json</code> and network definition.
+      Fingerprint the exact bytes served right now (SHA-256, computed in your browser) so you can
+      pin what you approved and spot silent changes later.</p>
+      <p><button type="button" id="integrity-btn">Fingerprint published files</button></p>
+      <div id="integrity-results" aria-live="polite"><p class="muted">Not computed yet.</p></div>
+    </section>
   </main>
 
   <footer>

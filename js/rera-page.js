@@ -18,6 +18,7 @@ import {
   regNoFromSearch,
 } from "./check-engine.js";
 import { sealReceipt as sealReceiptHash, verifyChain } from "./receipt.js";
+import { fetchIntegrityReport } from "./integrity.js";
 
 const LS_PROJECTS = "reraSaathi.userProjects.v1";
 const LS_QUESTIONS = "reraSaathi.questions.v1";
@@ -97,6 +98,19 @@ export class ReraPage {
       const a = $("#compare-a")?.value;
       const b = $("#compare-b")?.value;
       this.renderCompare(a, b);
+    });
+    $("#integrity-btn")?.addEventListener("click", async () => {
+      const box = $("#integrity-results");
+      if (!box) return;
+      try {
+        const report = await fetchIntegrityReport(new URL("./", this.doc.location.href).href);
+        box.innerHTML = `<table><thead><tr><th>File</th><th>SHA-256</th><th>Bytes</th></tr></thead><tbody>${report
+          .map((r) => `<tr><td>${r.name}</td><td class="hash">${r.sha256}</td><td>${r.bytes}</td></tr>`)
+          .join("")}</tbody></table>
+          <p class="muted">Computed from the bytes served to this tab just now. Compare on a later visit: any change here means the published agent files changed.</p>`;
+      } catch (error) {
+        box.textContent = `Could not fetch the published files: ${error.message}`;
+      }
     });
     $("#question-list")?.addEventListener("click", (e) => {
       if (e.target.closest("[data-action='save-questions']")) this.saveQuestionsFromUI();
