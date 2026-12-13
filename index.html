@@ -51,6 +51,12 @@
       <label for="project-search" data-i18n="check.label">Project name, locality, or registration number</label>
       <input id="project-search" type="search" placeholder="Try P52100080148 or KK Tathastu" autocomplete="off">
       <ul id="project-results" class="project-results" aria-live="polite"></ul>
+      <h3 data-i18n="builder.heading">Builder history</h3>
+      <p class="muted">Every project by this promoter in the Pune snapshot — status counts tell you how their record reads. Coverage: Pune district snapshot plus built-in and your pasted records.</p>
+      <label for="builder-search" data-i18n="builder.label">Builder / promoter name</label>
+      <input id="builder-search" type="search" placeholder="e.g. Naiknavare" autocomplete="off">
+      <p><button type="button" id="builder-btn" data-i18n="builder.button">Show builder profile</button></p>
+      <div id="builder-results" aria-live="polite"></div>
       <div id="check-results" aria-live="polite">
         <p class="muted">Pick a project above to see its evidence rows.</p>
       </div>
@@ -90,6 +96,14 @@
       </div>
       <p><button type="button" id="calc-btn">Calculate EMI</button></p>
       <div id="calc-result" aria-live="polite"><p class="muted">Not calculated yet.</p></div>
+      <h3 data-i18n="persqft.heading">Price per carpet sq ft</h3>
+      <p class="muted">Divide a quoted total price by its carpet area — your numbers, arithmetic only (not a market-rate benchmark).</p>
+      <div class="calc-grid">
+        <label>Total price (₹) <input id="flat-price" type="number" min="1" step="1000" value="8500000" inputmode="numeric"></label>
+        <label>Carpet area (sq ft) <input id="carpet-area" type="number" min="1" step="1" value="1000" inputmode="numeric"></label>
+      </div>
+      <p><button type="button" id="persqft-btn">Compute ₹/sq ft</button></p>
+      <div id="persqft-result" aria-live="polite"><p class="muted">Not computed yet.</p></div>
     </section>
 
     <section id="questions" aria-labelledby="questions-heading">
