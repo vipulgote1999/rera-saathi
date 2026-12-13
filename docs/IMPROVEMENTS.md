@@ -121,6 +121,14 @@ Otari default (all three), 8 actions (FactGate and us).
     (FactGate, Agent Atlas pass with accurate WARNs; lapsed Deadline Desk
     correctly FAILs).
 
+## Round 12 (done)
+
+29. MCP hosting prep: `mcp/Dockerfile` (repo-root context, 5-file copy set),
+    `.dockerignore`, Render blueprint (`render.yaml`), Docker/Render paths
+    in `mcp/README.md`. Layout proven by running the server from a clean
+    tree with only the copied files; `docker build` untested here (socket
+    permissions) — stated honestly. CI + live-site badges in README.
+
 ## Remaining queue
 
 - Host the MCP server (needs the entrant's chosen host account) → then flip
