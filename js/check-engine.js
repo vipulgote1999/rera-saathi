@@ -258,9 +258,23 @@ export function regNoFromSearch(search) {
   return out;
 }
 
+const MONTHS = {
+  jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6,
+  jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12,
+};
+// DD/MM/YYYY, DD-MM-YYYY or DD Mon YYYY (e.g. 30 Jun 2029, 02-May-2025).
+const DATE_TOKEN = String.raw`(\d{2}[/-]\d{2}[/-]\d{4}|\d{1,2}[- ][A-Za-z]{3,9}[- ]\d{4})`;
+
 function isoFromDMY(s) {
-  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(s ?? "");
-  return m ? `${m[3]}-${m[2]}-${m[1]}` : null;
+  const str = String(s ?? "").trim();
+  const numeric = /^(\d{2})[/-](\d{2})[/-](\d{4})$/.exec(str);
+  if (numeric) return `${numeric[3]}-${numeric[2]}-${numeric[1]}`;
+  const named = /^(\d{1,2})[- ]([A-Za-z]{3,9})[- ](\d{4})$/.exec(str);
+  if (named) {
+    const mo = MONTHS[named[2].slice(0, 3).toLowerCase()];
+    if (mo) return `${named[3]}-${String(mo).padStart(2, "0")}-${named[1].padStart(2, "0")}`;
+  }
+  return null;
 }
 
 /**
@@ -278,11 +292,11 @@ export function parseRegistryText(text) {
   };
   const areaMatch = /Total Land Area[^0-9]*([0-9][0-9,]*)/i.exec(t);
   const origMatch =
-    /Proposed Completion Date \(Original\)\s*(\d{2}\/\d{2}\/\d{4})/i.exec(t) ??
-    /Completion Date \(Original\)\s*(\d{2}\/\d{2}\/\d{4})/i.exec(t);
+    new RegExp(`Proposed Completion Date \\(Original\\)\\s*${DATE_TOKEN}`, "i").exec(t) ??
+    new RegExp(`Completion Date \\(Original\\)\\s*${DATE_TOKEN}`, "i").exec(t);
   const revMatch =
-    /Proposed Completion Date \(Revised\)\s*(\d{2}\/\d{2}\/\d{4})/i.exec(t) ??
-    /Completion Date \(Revised\)\s*(\d{2}\/\d{2}\/\d{4})/i.exec(t);
+    new RegExp(`Proposed Completion Date \\(Revised\\)\\s*${DATE_TOKEN}`, "i").exec(t) ??
+    new RegExp(`Completion Date \\(Revised\\)\\s*${DATE_TOKEN}`, "i").exec(t);
   const name =
     grab(/Project Name\s+([A-Za-z0-9 .&'-]{3,80})/i) ??
     grab(/Project Name\s*:\s*([A-Za-z0-9 .&'-]{3,80})/i) ??
@@ -295,7 +309,7 @@ export function parseRegistryText(text) {
     promoter: null,
     status: grab(/Project Status\s+([A-Za-z]+)/i) ?? null,
     registeredOn: (() => {
-      const m = /Date of Registration\s*:\s*(\d{2}\/\d{2}\/\d{4})/i.exec(t);
+      const m = new RegExp(`Date of Registration\\s*:\\s*${DATE_TOKEN}`, "i").exec(t);
       return m ? isoFromDMY(m[1]) : null;
     })(),
     completionOriginal: origMatch ? isoFromDMY(origMatch[1]) : null,
