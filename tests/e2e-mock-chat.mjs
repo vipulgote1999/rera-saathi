@@ -248,6 +248,23 @@ try {
   await sleep(800);
   const persisted = await evalJs("document.querySelector('#question-list textarea')?.value || ''");
   check("edited question persists across reload (localStorage)", persisted.includes("(edited in e2e)"));
+
+  // --- Scenario 5: snapshot-only project via deep link (lazy chunk) ---
+  // A Maestro flow for this kept racing the 1.9MB lazy snapshot (Maestro's
+  // scroll/tap polling vs elements materialising above the scroll
+  // position); CDP polling is deterministic here. DWARKA PROJECT2 exists
+  // only in the generated Pune snapshot, not in the built-in records.
+  await send("Page.navigate", { url: "http://127.0.0.1:8095/?project=P52100000168#complaint" });
+  let snapText = "";
+  for (let i = 0; i < 20; i++) {
+    await sleep(1500);
+    snapText = (await evalJs("document.querySelector('#complaint-text')?.value || ''")) ?? "";
+    if (snapText.includes("DWARKA PROJECT2")) break;
+  }
+  check("snapshot project resolved via deep link (complaint draft built)", snapText.includes("DWARKA PROJECT2") && snapText.includes("P52100000168"));
+  check("snapshot extension quantified (96 months)", snapText.includes("extended by 96 months"));
+  const snapFinding = (await evalJs("document.querySelector('#check-results')?.innerText || ''")) ?? "";
+  check("snapshot check renders extension finding", snapFinding.includes("Proposed completion date was extended"));
   ws.close();
 } catch (error) {
   console.error("E2E harness error:", error);
