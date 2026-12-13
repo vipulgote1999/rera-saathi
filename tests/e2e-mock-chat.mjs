@@ -164,6 +164,15 @@ try {
   try { logText = readFileSync(peerLog, "utf8"); } catch { /* no log yet */ }
   check("peer manifest+network fetched under consent (server log)", logText.includes("clause_desk.network.json") && logText.includes("agent-manifest.json"));
   check("peer action bridge loaded (server log)", logText.includes("bridge") && logText.includes("bridge-actions.js"));
+  // Spec §6: the peer site must never receive the caller's credentials.
+  // The peer server log records whether Authorization was sent per request.
+  let peerAuthFree = false;
+  try {
+    const lines = logText.trim().split("\n").filter(Boolean).map((l) => JSON.parse(l));
+    peerAuthFree = lines.length > 0 && lines.every((r) => r.authorization === false);
+    console.log("INFO peer log lines:", lines.length, "paths:", [...new Set(lines.map((r) => r.path))].join(", ").slice(0, 300));
+  } catch { peerAuthFree = false; }
+  check("no Authorization sent to peer (user key never crosses)", peerAuthFree);
   check("peer run completed into front summary", answer2.includes("(mock summary)") && /possession/i.test(answer2));
 
   // --- Scenario 3: peer UNREACHABLE — fail closed, front agent still answers ---
