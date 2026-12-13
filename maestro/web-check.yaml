@@ -1,0 +1,28 @@
+name: "RERA Saathi zero-key project check"
+url: http://127.0.0.1:8090/
+---
+- openLink: http://127.0.0.1:8090/
+- scrollUntilVisible:
+    element: "Before you book, read what the registry actually says."
+    direction: UP
+    timeout: 8000
+- scrollUntilVisible:
+    element: "K K Tathastu"
+    direction: DOWN
+    timeout: 8000
+- tapOn: "K K Tathastu"
+- scrollUntilVisible:
+    element: "Proposed completion date was extended"
+    direction: DOWN
+    timeout: 10000
+- assertVisible: "Proposed completion date was extended"
+- assertVisible: "Seal this check as a receipt"
+- scrollUntilVisible:
+    element: "Questions to ask the promoter"
+    direction: DOWN
+    timeout: 8000
+- scrollUntilVisible:
+    element: "Save questions"
+    direction: DOWN
+    timeout: 8000
+- assertVisible: "Save questions"

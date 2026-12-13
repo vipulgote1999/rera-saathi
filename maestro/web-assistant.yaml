@@ -1,0 +1,10 @@
+name: "RERA Saathi assistant mounts with 8 website actions"
+url: http://127.0.0.1:8090/
+---
+- openLink: http://127.0.0.1:8090/#assistant
+- scrollUntilVisible:
+    element: "Ask RERA Saathi"
+    direction: DOWN
+    timeout: 8000
+- assertVisible: "8 website actions connected"
+- assertVisible: "API key required"

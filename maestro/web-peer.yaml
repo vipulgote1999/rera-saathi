@@ -1,0 +1,14 @@
+name: "Clause Desk peer library"
+url: http://127.0.0.1:8081/
+---
+- openLink: http://127.0.0.1:8081/
+- assertVisible: "Agreement clauses, in plain words."
+- scrollUntilVisible:
+    element: "Possession date"
+    direction: DOWN
+    timeout: 8000
+- scrollUntilVisible:
+    element: "Carpet area"
+    direction: DOWN
+    timeout: 8000
+- assertVisible: "Carpet area"
