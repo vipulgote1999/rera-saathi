@@ -1,0 +1,13 @@
+{
+  "name": "RERA Saathi — MahaRERA project checker",
+  "short_name": "RERA Saathi",
+  "description": "Check a MahaRERA project before you book: deterministic registry checks, promoter questions, sealed receipts. Evidence, not verdicts.",
+  "start_url": "./?project=P52100080148",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fdfcf8",
+  "theme_color": "#0e4f4a",
+  "icons": [
+    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
