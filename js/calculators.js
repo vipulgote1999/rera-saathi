@@ -27,6 +27,21 @@ export function emi(principal, annualRatePct, years) {
   };
 }
 
+/**
+ * Summarise a RESIDEX quarterly series [[quarter, value], ...] (oldest first).
+ * YoY needs >= 5 points (value 4 quarters earlier); otherwise null.
+ */
+export function cityTrend(series) {
+  if (!Array.isArray(series) || series.length === 0) return null;
+  const clean = series.filter(([, v]) => Number.isFinite(Number(v)));
+  if (clean.length === 0) return null;
+  const [latestQuarter, latestValue] = clean[clean.length - 1];
+  const pct = (from, to) => (from ? Math.round(((to - from) / from) * 1000) / 10 : null);
+  const qoq = clean.length >= 2 ? pct(Number(clean[clean.length - 2][1]), Number(latestValue)) : null;
+  const yoy = clean.length >= 5 ? pct(Number(clean[clean.length - 5][1]), Number(latestValue)) : null;
+  return { latestQuarter, latestValue: Number(latestValue), qoqPct: qoq, yoyPct: yoy, quarters: clean.length };
+}
+
 /** Format rupees with Indian digit grouping (lakh/crore style). */
 export function formatINR(value) {
   const n = Math.round(Number(value));
