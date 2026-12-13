@@ -1,0 +1,8 @@
+<resources>
+    <style name="Theme.ReraSaathi" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="colorPrimary">#0E4F4A</item>
+        <item name="colorPrimaryDark">#093B37</item>
+        <item name="colorAccent">#F5C044</item>
+        <item name="android:windowBackground">#FDFCF8</item>
+    </style>
+</resources>

@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">RERA Saathi</string>
+    <string name="nav_check">Check a project</string>
+    <string name="nav_assistant">Ask assistant</string>
+    <string name="nav_receipts">Receipts</string>
+    <string name="nav_share">Share</string>
+</resources>
