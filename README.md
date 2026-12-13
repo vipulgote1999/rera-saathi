@@ -1,5 +1,8 @@
 # RERA Saathi — Open Agentic Web Challenge entry
 
+[![CI](https://github.com/vipulgote1999/rera-saathi/actions/workflows/ci.yml/badge.svg)](https://github.com/vipulgote1999/rera-saathi/actions/workflows/ci.yml)
+[![Live site](https://img.shields.io/badge/live-vipulgote1999.github.io%2Frera--saathi-0e4f4a)](https://vipulgote1999.github.io/rera-saathi/)
+
 **Check a MahaRERA project before you book — evidence, not verdicts.**
 
 RERA Saathi is a conforming [Open Agentic Web](https://github.com/cognizant-ai-labs/agentic-web)

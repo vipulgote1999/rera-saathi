@@ -23,12 +23,24 @@ Tests: `node --test tests/mcp-server.test.mjs` (spawns the server on an ephemera
 
 ## Deploy (optional, makes `agent-mcp.json` available:true)
 
-GitHub Pages cannot run a server. Any Node host works, e.g.:
+GitHub Pages cannot run this server. Any Node host works, e.g.:
 
 ```bash
-# Render / Fly / Railway / a VPS — set env PORT (and HOST=0.0.0.0 if needed):
 PORT=8787 HOST=0.0.0.0 node mcp/server.mjs
 ```
+
+Or with Docker (repo-root build context; the image copies only the five
+modules the server imports — that exact layout was verified by running the
+server from a clean tree containing only those files):
+
+```bash
+docker build -f mcp/Dockerfile -t rera-saathi-mcp .
+docker run --rm -p 8787:8787 rera-saathi-mcp
+```
+
+Or via the repo's Render Blueprint (`render.yaml` at the root): in Render,
+New → Blueprint → select this repo; the endpoint becomes
+`https://<service>.onrender.com/mcp`.
 
 Once hosted at `https://<host>/mcp`:
 
