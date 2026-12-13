@@ -77,6 +77,11 @@ export async function auditSite(baseUrl, fetchFn = fetch) {
       checks.push(fail(id, `network definition: ${error.message}`));
       continue;
     }
+    // §2: published form must be fully resolved — no leaked ${substitutions}.
+    if (JSON.stringify(network).includes("${")) {
+      checks.push(fail(id, "network definition contains unresolved ${...} substitution (must be fully resolved)"));
+      continue;
+    }
     const agents = network.tools ?? [];
     const names = new Set(agents.map((a) => a.name));
     const local = [];
@@ -152,12 +157,24 @@ export async function auditSite(baseUrl, fetchFn = fetch) {
     }
   }
 
-  // §3.2 optional A2A card
+  // §3.2 optional A2A card (+ content sanity when present)
   try {
     const r = await fetchText(fetchFn, resolveUrl(base, ".well-known/agent-card.json"));
-    checks.push(r.status === 200
-      ? pass("a2a.agent-card", ".well-known/agent-card.json present (optional extension)")
-      : warn("a2a.agent-card", `no A2A card (${r.status}); optional per MVP 0.3`));
+    if (r.status !== 200) {
+      checks.push(warn("a2a.agent-card", `no A2A card (${r.status}); optional per MVP 0.3`));
+    } else {
+      let card = null;
+      try { card = JSON.parse(r.text); } catch { /* handled below */ }
+      if (!card || typeof card !== "object") {
+        checks.push(fail("a2a.agent-card", "A2A card present but not valid JSON"));
+      } else if (!card.name || !Array.isArray(card.skills) || card.skills.length === 0) {
+        checks.push(fail("a2a.agent-card", "A2A card missing name or empty skills[]"));
+      } else if (!card.url && !card.supportedInterfaces && !card.additionalInterfaces) {
+        checks.push(warn("a2a.agent-card", "A2A card present but declares no endpoint (url/supportedInterfaces)"));
+      } else {
+        checks.push(pass("a2a.agent-card", `valid card: ${card.name}, ${card.skills.length} skill(s)`));
+      }
+    }
   } catch {
     checks.push(warn("a2a.agent-card", "no A2A card (optional per MVP 0.3)"));
   }
