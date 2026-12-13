@@ -1,0 +1,42 @@
+# Improvement rounds — competitor RE + research backlog
+
+_Method (REA skill routing): REA MCP is for shipped binaries/runtime claims.
+Competitor agentic sites are public web artifacts (manifests + network JSON),
+so they were inspected directly (fetched live, parsed) — observation, not
+decompilation. Conclusions below cite the fetched artifacts._
+
+## Competitor artifact analysis (2026-12-13, live fetches)
+
+| Site | Manifest actions | Agents | Notable patterns | Gap for us |
+|---|---|---|---|---|
+| Agent Atlas (`agent-atlas-phi.vercel.app`) | 3 (`get_page_state`, `show_report`, `filter_directory`) | 1 | **Live MCP endpoint** in network tools (`/api/mcp` with 3 tools); 5 sample queries; Otari default | We declare MCP unavailable → ship `mcp/` server |
+| FactGate (`factgate.vercel.app`) | 8 | 4 (coordinator + 3 specialists) | MCP tool for deep checks; custom manifest extension block (`factgate:`); code-decides/model-explains (matches our philosophy) | Multi-specialist is parity-level (we have 1 specialist owning writes); extension block is cosmetic |
+| Deadline Desk (`deadline-desk-agent.vercel.app`) | — | — | **Artifacts return HTTP 402** (hosting lapsed) | Uptime lesson: Pages + `.nojekyll` verified live; keep checks green |
+
+Parity confirmed: 5 sample queries, `cruse`, `max_steps`, closed `peer_policy`,
+Otari default (all three), 8 actions (FactGate and us).
+
+## Research findings
+
+- MahaRERA extensions are routine, not exceptional (extension-record analyses over
+  ~56k projects; TOI reporting on repeat extensions) — our extension finding is the
+  core buyer-protection moment. Qualitative use only; no unverified stats on-page.
+- WebMCP (Chrome proposal, `navigator.modelContext`) lets agents discover page
+  tools directly; spec §7 lists WebMCP integration as an extension opportunity.
+  Progressive enhancement: register when available, no-op otherwise.
+- MCP Streamable HTTP servers are the common "public door" competitors host
+  beside static sites (they need a Node host; GitHub Pages cannot). We ship a
+  zero-dependency server with identical read tools + tests, deploy documented.
+
+## Backlog implemented this round (atomic commits)
+
+1. Shareable deep links: `?project=P5…` auto-checks, `?compare=A,B` pre-fills compare.
+2. Completion timeline (original → revised vs today) rendered from code-computed values.
+3. "Copy summary" — plain-text check summary for WhatsApp/family sharing.
+4. Print stylesheet for the check + questions (paper trail for site visits).
+5. Accessibility pass (WCAG 2.2 skill): skip link, sticky-header scroll margin,
+   `prefers-reduced-motion`, target sizes.
+6. WebMCP progressive-enhancement registration (`search_projects`, `check_project`).
+7. MCP server (`mcp/server.mjs`, zero deps): `initialize`, `tools/list`, `tools/call`
+   over snapshot reads; Node integration tests; honest `available:false` until hosted.
+8. Parser robustness is already covered by tests (unknown fields stay null).
