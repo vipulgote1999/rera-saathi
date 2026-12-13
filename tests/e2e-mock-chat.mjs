@@ -165,6 +165,42 @@ try {
   check("peer manifest+network fetched under consent (server log)", logText.includes("clause_desk.network.json") && logText.includes("agent-manifest.json"));
   check("peer action bridge loaded (server log)", logText.includes("bridge") && logText.includes("bridge-actions.js"));
   check("peer run completed into front summary", answer2.includes("(mock summary)") && /possession/i.test(answer2));
+
+  // --- Scenario 3: peer UNREACHABLE — fail closed, front agent still answers ---
+  peerServer.kill("SIGKILL");
+  await sleep(500);
+  await send("Page.navigate", { url: "http://127.0.0.1:8095/?scenario=peerfail#assistant" });
+  for (let i = 0; i < 24; i++) {
+    await sleep(1000);
+    if (await evalJs("!!document.querySelector('#ns-input')")) break;
+  }
+  await evalJs("document.querySelector('#ns-input')?.scrollIntoView({block:'center'}); document.querySelector('#ns-input')?.focus()");
+  await send("Input.insertText", { text: "Explain the possession date clause in plain words" });
+  await evalJs(`(() => {
+    const input = document.querySelector('#ns-input');
+    const f = input?.closest('form');
+    if (f) { f.requestSubmit(); return 'form'; }
+    input?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    return 'enter';
+  })()`);
+  let answer3 = "";
+  for (let i = 0; i < 48; i++) {
+    await sleep(1500);
+    answer3 = (await evalJs("document.querySelector('#ns-msgs')?.innerText || ''")) ?? "";
+    if (answer3.includes("(mock summary)")) break;
+    await evalJs(`(() => {
+      const btns = [...document.querySelectorAll('#ns-msgs button')];
+      const cardText = document.querySelector('#ns-msgs')?.innerText || '';
+      const allow = btns.find((b) => b.textContent.trim() === 'Allow');
+      const decline = btns.find((b) => b.textContent.trim() === 'Decline');
+      if (allow && decline && cardText.includes('127.0.0.1')) { allow.click(); return 'allowed-local'; }
+      if (allow && decline && cardText.includes('github.io')) { decline.click(); return 'declined-prod'; }
+      return 'none';
+    })()`);
+  }
+  console.log("DEBUG3 tail:", answer3.slice(-300).replace(/\n+/g, " | "));
+  check("front agent still completes when peer is unreachable", answer3.includes("(mock summary)"));
+  check("peer failure surfaces as error/declined in tool results (fail closed)", /error|fail|unavailable|declined|skipped|not.*reach|fetch/i.test(answer3));
   ws.close();
 } catch (error) {
   console.error("E2E harness error:", error);
