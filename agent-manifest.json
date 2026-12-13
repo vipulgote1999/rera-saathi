@@ -69,6 +69,8 @@
       "check_project",
       "compare_projects",
       "parse_and_add_project",
+      "get_locality_pulse",
+      "find_similar_projects",
       "get_builder_profile",
       "get_project_internals",
       "quote_price_per_sqft",
