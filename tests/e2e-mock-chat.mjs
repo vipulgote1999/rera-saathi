@@ -288,6 +288,23 @@ try {
   }
   check("builder profile lists promoter projects from snapshot", builderText.includes("DWARKA PROJECT2") && builderText.includes("P52100000168"));
   check("builder profile shows status counts", /ongoing/.test(builderText));
+
+  // --- Scenario 7: locality pulse + similar projects (manual UI) ---
+  await send("Page.navigate", { url: "http://127.0.0.1:8095/?scenario=pulse&project=P52100000168" });
+  await sleep(3000);
+  const similarText = (await evalJs("document.querySelector('#check-results')?.innerText || ''")) ?? "";
+  check("similar projects block renders for snapshot project", similarText.includes("Similar projects to compare"));
+  await evalJs("document.querySelector('#locality-search')?.focus()");
+  await send("Input.insertText", { text: "Haveli" });
+  await evalJs("document.querySelector('#locality-btn')?.click()");
+  let pulseText = "";
+  for (let i = 0; i < 10; i++) {
+    await sleep(1000);
+    pulseText = (await evalJs("document.querySelector('#locality-results')?.innerText || ''")) ?? "";
+    if (pulseText.includes("project(s) in snapshot")) break;
+  }
+  check("locality pulse counts Haveli projects", pulseText.includes("project(s) in snapshot"));
+  check("locality pulse includes delay definitions", /extended/i.test(pulseText) && /overdue/i.test(pulseText));
   ws.close();
 } catch (error) {
   console.error("E2E harness error:", error);
