@@ -18,9 +18,11 @@ Every claim below was produced by executing the named command/flow in this repo.
 
 | Lighthouse (local site) | `npx lighthouse http://127.0.0.1:8090/ --only-categories=accessibility,best-practices,performance,seo` | **Accessibility 100, Best Practices 100, Performance 100, SEO 100** (localhost simulation; only advisory: bf-cache). Automated subset only — not a full WCAG conformance claim |
 | Seal receipt E2E | Maestro `web-seal.yaml` + CDP browser drive | Seal renders "Receipt 1" in UI (Maestro flow passes); CDP drive of the same browser path: verify status reads `Chain verified: 1 receipt(s), no tampering detected` |
-| Android release signing | `apksigner sign` + `verify --print-certs` on release APK with throwaway keystore (outside repo) | Signature valid, signer certificate printed; real signing steps in `android/README.md`. On-emulator install of the signed APK was attempted twice but interrupted by host restarts before launch capture — signature validity does not depend on it |
+| Android release signing | `apksigner sign` + `verify --print-certs` on release APK with throwaway keystore (outside repo) | Signature valid, signer certificate printed; real signing steps in `android/README.md` |
+| Signed APK install + launch | `adb install` signed APK on MedTrail_API35, `am start`, screencap | **Install Success, Status ok (866 ms)**; screenshot `docs/shots/android-signed.png` shows the release build rendering the live site |
+| Assistant chat E2E (mock LLM) | `node tests/e2e-mock-chat.mjs` — CDP drives headless Chrome against a throwaway `browser://mock` fixture: submit → peer consent cards gated+declined → website tools run → summary | **ALL PASS** (6 checks, exit 0): input mounts keyless, consent gating exercised, `(mock summary)` grounded in the KK Tathastu tool output. Reproducible harness committed; prod manifest untouched |
 
-Screenshots: `docs/shots/web-home.png`, `docs/shots/web-check.png`, `docs/shots/web-check-timeline.png`, `docs/shots/web-hindi.png`, `docs/shots/android-app.png`. Improvement-round method + competitor RE findings: `docs/IMPROVEMENTS.md`.
+Screenshots: `docs/shots/web-home.png`, `docs/shots/web-check.png`, `docs/shots/web-check-timeline.png`, `docs/shots/web-compare.png`, `docs/shots/web-hindi.png`, `docs/shots/android-app.png`, `docs/shots/android-signed.png`. Improvement-round method + competitor RE findings: `docs/IMPROVEMENTS.md`.
 
 Upstream listing: PR https://github.com/cognizant-ai-labs/agentic-web/pull/207 adds RERA Saathi to `docs/agentic_websites.md`.
 
