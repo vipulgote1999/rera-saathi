@@ -175,6 +175,40 @@ Otari default (all three), 8 actions (FactGate and us).
     re-checking shows "Since your last check on …" (new / changed / resolved
     findings). Local, free analogue of paid registration-tracking alerts.
 
+## Round 19 (done)
+
+38. InspectRERA evaluation (user-requested): multi-state free RERA library
+    (176k projects, 28 registers). No agent artifacts (no manifest/A2A card)
+    and robots.txt disallows /api/ — so no scraping or peer-calling; the
+    legitimate integration is outbound deep links, now shipped: every check
+    result links to `inspectrera.com/projects?q=<regNo>` with attribution,
+    and the footer credits them. Their Calculators section inspired #39.
+39. EMI calculator (`js/calculators.js`, pure tested helpers + UI section):
+    reducing-balance EMI, total interest/payable, Indian digit grouping.
+    Maestro flow passes; screenshot in docs/shots/web-calculator.png.
+
+## Round 20 (done)
+
+40. **Expanded snapshot from a legitimate open dataset.** Research (SearXNG):
+    InspectRERA crawls public register pages (robots.txt disallows their
+    /api/ — no scraping them); AskRera publishes the full MahaRERA
+    registered-projects CSV (57,146 rows) free under **CC BY 4.0**.
+    `tools/build-snapshot.mjs` maps it to compact tuples; shipped chunk is
+    Pune district only (12,963 rows, 1.9MB) lazy-loaded via dynamic import
+    so first paint stays light. Status codes mapped (ongoing_extended →
+    Active with dates carrying the finding); PC-prefixed non-P5 ids and
+    unknown statuses are skipped and counted. KK Tathastu's dataset row
+    matches our hand-curated record exactly (independent corroboration);
+    the curated record supersedes its snapshot row.
+41. **Snapshot-scale hardening** (found via Maestro hangs): search results
+    capped at 50 rendered rows, compare selects capped (205 + user),
+    agent state/search payloads truncated with counts, manual/deep-link
+    checks auto-scroll results into view. A Maestro flow for the snapshot
+    deep link kept racing the lazy chunk (scroll/tap polling vs elements
+    materialising above the scroll position; screenshots proved the page
+    correct) — that path is instead covered deterministically by CDP
+    harness scenario 5. Existing Maestro flows re-tuned (scroll budgets).
+
 ## Remaining queue
 
 - Host the MCP server (needs the entrant's chosen host account) → then flip
