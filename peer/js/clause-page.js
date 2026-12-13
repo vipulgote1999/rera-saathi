@@ -1,6 +1,7 @@
 // The Clause Desk page: a browsable clause library plus the App.page object
 // that site-actions.js exposes to any calling site's runtime.
 import { CLAUSES, listClauses, explainClause } from "./clause-data.js";
+import { initI18n } from "./i18n.js";
 
 function todayISO() {
   return new Date().toISOString().slice(0, 10);
@@ -12,6 +13,7 @@ export class ClausePage {
   }
 
   start() {
+    initI18n(this.doc);
     const box = this.doc.querySelector("#clause-list");
     if (box) {
       box.innerHTML = CLAUSES.map(
