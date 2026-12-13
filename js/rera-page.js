@@ -24,7 +24,9 @@ import {
 } from "./check-engine.js";
 import { sealReceipt as sealReceiptHash, verifyChain } from "./receipt.js";
 import { fetchIntegrityReport } from "./integrity.js";
-import { emi, formatINR } from "./calculators.js";
+import { emi, formatINR, cityTrend } from "./calculators.js";
+import { RESIDEX_SERIES, RESIDEX_META } from "./residex-data.js";
+import { guidanceForArea, guidanceForProject } from "./area-rates.js";
 import { builderProfile, pricePerSqft, cautionSheet, localityPulse, similarProjects } from "./project-intel.js";
 import { initI18n } from "./i18n.js";
 
@@ -138,6 +140,25 @@ export class ReraPage {
         box.textContent = `Could not fetch the published files: ${error.message}`;
       }
     });
+    $("#asr-btn")?.addEventListener("click", () => {
+      const out = $("#asr-result");
+      if (!out) return;
+      const g = this.getAreaGuidance($("#asr-area")?.value ?? "");
+      if (!g.ok) {
+        out.innerHTML = `<p role="alert">${g.reason}</p>`;
+        return;
+      }
+      const range = (r) => (r.min === r.max ? formatINR(r.min) : `${formatINR(r.min)}–${formatINR(r.max)}`);
+      out.innerHTML = `<p><strong>${g.area} (${g.taluka}):</strong> residential/flats guidance ${range(g.residentialFlatsPerSqft)}/sq ft (${range(g.residentialFlatsPerSqm)}/sqm) across ${g.subZones} sub-zone(s), ASR ${g.meta.year}.</p><p class="muted">${g.disclaimer} Source: ${g.meta.source}.</p>`;
+    });
+    $("#trend-btn")?.addEventListener("click", () => {
+      const out = $("#trend-result");
+      if (!out) return;
+      const t = this.getCityPriceTrend($("#trend-city")?.value ?? "");
+      out.innerHTML = t.ok
+        ? `<p class="trend-line">${t.city}: ${t.latestValue} in ${t.latestQuarter} (base 2024-25 = 100)${t.yoyPct !== null ? ` · ${t.yoyPct > 0 ? "+" : ""}${t.yoyPct}% vs year ago` : ""}${t.qoqPct !== null ? ` · ${t.qoqPct > 0 ? "+" : ""}${t.qoqPct}% on last quarter` : ""}</p><p class="muted">${t.note} Source: ${t.source}.</p>`
+        : `<p role="alert">${t.reason}</p>`;
+    });
     $("#builder-btn")?.addEventListener("click", () => {
       const box = $("#builder-results");
       if (!box) return;
@@ -232,6 +253,7 @@ export class ReraPage {
       if (e.target.closest("[data-action='export']")) this.exportReceipts();
     });
     this.fillCompareSelects();
+    this.fillTrendCities();
     this.renderSearch("");
     this.renderReceipts();
     // Lazy expanded snapshot (Pune district, CC BY 4.0): loads once in the
@@ -410,6 +432,37 @@ export class ReraPage {
     };
   }
 
+  getCityPriceTrend(city) {
+    const key = Object.keys(RESIDEX_SERIES).find(
+      (k) => k.toLowerCase() === String(city ?? "").trim().toLowerCase(),
+    );
+    if (!key) {
+      return {
+        ok: false,
+        reason: `No NHB RESIDEX series for "${city}". ${RESIDEX_META.cities} cities are covered (e.g. Pune, Mumbai, Thane, Nagpur, Nashik).`,
+      };
+    }
+    const t = cityTrend(RESIDEX_SERIES[key]);
+    return {
+      ok: true,
+      city: key,
+      ...t,
+      source: `${RESIDEX_META.source} (${RESIDEX_META.method}), base ${RESIDEX_META.baseYear}, fetched ${RESIDEX_META.fetchedOn}`,
+      note: "City-level index from housing-finance valuations — a trend benchmark, not any project's price or a valuation of a specific flat.",
+    };
+  }
+
+  getAreaGuidance(areaQuery) {
+    const g = guidanceForArea(areaQuery);
+    if (!g) {
+      return {
+        ok: false,
+        reason: `No ASR guidance area matches "${areaQuery}". Covered areas: ${["Moshi", "Borhadewadi", "Undri", "Baner", "Kharadi", "Wakad"].join(", ")} (Pune district, Haveli/Mulshi talukas).`,
+      };
+    }
+    return { ok: true, ...g };
+  }
+
   compareProjects(regA, regB) {
     const a = findIn(this.allProjects(), regA);
     const b = findIn(this.allProjects(), regB);
@@ -578,6 +631,7 @@ export class ReraPage {
         .map((line) => `<li>${line}</li>`)
         .join("")}</ul>
       <p class="muted">Evidence-based flags from this record — not a score or a buy/avoid verdict.</p></div>
+      ${this.guidanceBlock(p)}
       ${this.similarBlock(p)}
       <p class="actions">
         <button type="button" data-action="seal">Seal this check as a receipt</button>
@@ -588,6 +642,14 @@ export class ReraPage {
       <p class="muted">InspectRERA is an independent free public library covering 28 state RERA registers; the link opens its search for this registration number.</p>
       <p id="copy-summary-status" role="status"></p>
       <p class="muted">Questions for the promoter are built below from these findings. The assistant can explain any row — and, after you agree on a consent card, ask the Clause Desk peer site what an agreement clause means (clause topic only, never your documents).</p>`;
+  }
+
+  fillTrendCities() {
+    const sel = this.doc.querySelector("#trend-city");
+    if (!sel) return;
+    const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    const cities = Object.keys(RESIDEX_SERIES).sort();
+    sel.innerHTML = cities.map((c) => `<option value="${esc(c)}"${c === "Pune" ? " selected" : ""}>${esc(c)}</option>`).join("");
   }
 
   fillCompareSelects() {
@@ -650,6 +712,13 @@ export class ReraPage {
       return `<p class="trust">Checked again on ${todayISO()}: no change since ${d.previousCheckedOn} (${d.unchanged} finding(s) unchanged).</p>`;
     }
     return `<p class="trust"><strong>Since your last check (${d.previousCheckedOn}):</strong> ${parts.join("; ") }.</p>`;
+  }
+
+  guidanceBlock(p) {
+    const g = guidanceForProject(p);
+    if (!g) return "";
+    const range = (r) => (r.min === r.max ? formatINR(r.min) : `${formatINR(r.min)}–${formatINR(r.max)}`);
+    return `<p class="trust"><strong>Official guidance value (ASR ${g.meta.year}) for ${g.area}:</strong> residential/flats ${range(g.residentialFlatsPerSqft)}/sq ft (${range(g.residentialFlatsPerSqm)}/sqm) across ${g.subZones} sub-zone(s). Government stamp-duty guidance — not a market price. <span class="muted">Source: ${g.meta.source}.</span></p>`;
   }
 
   similarBlock(p) {
