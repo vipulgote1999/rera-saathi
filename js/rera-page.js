@@ -85,6 +85,18 @@ export class ReraPage {
         this.doc.querySelector("#assistant")?.scrollIntoView({ behavior: "smooth" });
       }
     });
+    $("#sample-btn")?.addEventListener("click", () => {
+      const box = $("#registry-text");
+      if (box) {
+        box.value = [
+          "Project Details Registration Number : P52100080148 Date of Registration : 02/05/2025",
+          "Project Status Active Project Name K K TATHASTU",
+          "Proposed Completion Date (Original) 31/12/2035 Proposed Completion Date (Revised) 30/04/2036",
+          "Total Land Area of Approved Layout (Sq. Mts.) 25412 District Pune Village Moshi",
+        ].join("\n");
+      }
+      $("#parse-btn")?.click();
+    });
     $("#parse-btn")?.addEventListener("click", () => {
       const text = $("#registry-text")?.value ?? "";
       const r = this.parseAndAddProject(text);
