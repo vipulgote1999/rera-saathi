@@ -16,6 +16,11 @@ url: http://127.0.0.1:8090/
     direction: DOWN
     timeout: 10000
 - assertVisible: "Proposed completion date was extended"
+- scrollUntilVisible:
+    element: "Seal this check as a receipt"
+    direction: DOWN
+    timeout: 15000
+    visibilityPercentage: 50
 - assertVisible: "Seal this check as a receipt"
 - scrollUntilVisible:
     element: "Questions to ask the promoter"
