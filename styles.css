@@ -100,6 +100,7 @@ footer { max-width: 1020px; margin: 0 auto; padding: 0 1.2rem 2.5rem; color: var
 /* Accessibility (WCAG 2.2): anchors must clear the sticky header (2.4.11),
    targets at least 44px where practical (2.5.8, AA minimum is 24px). */
 section[id], main [id] { scroll-margin-top: 92px; }
+#check-results, #compare-results { scroll-margin-top: 92px; }
 button { min-height: 44px; }
 .skip-link {
   position: absolute; left: -9999px; top: 0; z-index: 50;
