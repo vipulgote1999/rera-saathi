@@ -25,7 +25,7 @@ import {
 import { sealReceipt as sealReceiptHash, verifyChain } from "./receipt.js";
 import { fetchIntegrityReport } from "./integrity.js";
 import { emi, formatINR } from "./calculators.js";
-import { builderProfile, pricePerSqft, cautionSheet } from "./project-intel.js";
+import { builderProfile, pricePerSqft, cautionSheet, localityPulse, similarProjects } from "./project-intel.js";
 import { initI18n } from "./i18n.js";
 
 const LS_PROJECTS = "reraSaathi.userProjects.v1";
@@ -89,6 +89,8 @@ export class ReraPage {
       if (btn) this.checkProject(btn.dataset.regno, { scroll: true });
     });
     $("#check-results")?.addEventListener("click", (e) => {
+      const regBtn = e.target.closest("[data-regno]");
+      if (regBtn) { this.checkProject(regBtn.dataset.regno, { scroll: true }); return; }
       if (e.target.closest("[data-action='copy-summary']")) this.copySummary();
       if (e.target.closest("[data-action='seal']")) this.sealReceipt(this.selectedRegNo);
       if (e.target.closest("[data-action='ask-clause']")) {
@@ -149,6 +151,7 @@ export class ReraPage {
         .join(" · ");
       box.innerHTML = `<h4>${profile.promoter} — ${profile.totalProjects} project(s)${profile.totalUnits ? `, ${profile.totalUnits.toLocaleString("en-IN")} units known` : ""}</h4>
         <p class="muted">${counts}${profile.extendedCount ? ` · marked extended: ${profile.extendedCount}` : ""}. ${profile.coverageNote}</p>
+        <p>Delay record: <strong>${profile.delay.extended}</strong> of ${profile.delay.dated} dated project(s) extended (${profile.delay.extendedSharePct ?? "—"}%)${profile.delay.avgMonthsAdded ? `, averaging +${profile.delay.avgMonthsAdded} months` : ""}; overdue now: <strong>${profile.delay.overdue}</strong>. <span class="muted">${profile.delay.definitions}</span></p>
         <ul class="project-results">${profile.projects
           .slice(0, 50)
           .map(
@@ -157,6 +160,21 @@ export class ReraPage {
           )
           .join("")}</ul>
         ${profile.projects.length > 50 ? `<p class="muted">Showing first 50 of ${profile.totalProjects}.</p>` : ""}`;
+    });
+    $("#locality-btn")?.addEventListener("click", () => {
+      const box = $("#locality-results");
+      if (!box) return;
+      const pulse = this.getLocalityPulse($("#locality-search")?.value ?? "");
+      if (!pulse.ok) {
+        box.innerHTML = `<p role="alert">${pulse.reason}</p>`;
+        return;
+      }
+      const d = pulse.delay;
+      const counts = Object.entries(pulse.byStatus).map(([k, v]) => `${k}: ${v}`).join(" · ");
+      box.innerHTML = `<h4>${pulse.query} — ${pulse.totalProjects} project(s) in snapshot</h4>
+        <p class="muted">${counts}</p>
+        <p>Extended (revised after original): <strong>${d.extended}</strong> of ${d.dated} dated (${d.extendedSharePct ?? "—"}%)${d.avgMonthsAdded ? `, averaging +${d.avgMonthsAdded} months (max +${d.maxMonthsAdded})` : ""}. Overdue now: <strong>${d.overdue}</strong>.</p>
+        <p class="muted">${d.definitions} ${pulse.coverageNote}</p>`;
     });
     $("#builder-results")?.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-regno]");
@@ -370,6 +388,28 @@ export class ReraPage {
     return { ok: true, ...q, formatted: formatINR(q.perSqft) + " per sq ft", note: "Arithmetic on visitor-supplied numbers only; this is not a market-rate benchmark." };
   }
 
+  getLocalityPulse(placeQuery) {
+    const pulse = localityPulse(this.allProjects(), placeQuery, todayISO());
+    if (!pulse) {
+      return {
+        ok: false,
+        reason: `Nothing in this snapshot matches "${placeQuery}". Coverage is the Pune-district expanded snapshot plus built-in and pasted records.`,
+      };
+    }
+    return { ok: true, ...pulse };
+  }
+
+  findSimilarProjects(regNo, limit = 5) {
+    const similar = similarProjects(this.allProjects(), regNo, limit);
+    return {
+      ok: true,
+      regNo,
+      count: similar.length,
+      criteria: "same district, revised completion within ±18 months of the target's",
+      similar,
+    };
+  }
+
   compareProjects(regA, regB) {
     const a = findIn(this.allProjects(), regA);
     const b = findIn(this.allProjects(), regB);
@@ -538,6 +578,7 @@ export class ReraPage {
         .map((line) => `<li>${line}</li>`)
         .join("")}</ul>
       <p class="muted">Evidence-based flags from this record — not a score or a buy/avoid verdict.</p></div>
+      ${this.similarBlock(p)}
       <p class="actions">
         <button type="button" data-action="seal">Seal this check as a receipt</button>
         <button type="button" data-action="ask-clause">Ask what a clause means</button>
@@ -609,6 +650,19 @@ export class ReraPage {
       return `<p class="trust">Checked again on ${todayISO()}: no change since ${d.previousCheckedOn} (${d.unchanged} finding(s) unchanged).</p>`;
     }
     return `<p class="trust"><strong>Since your last check (${d.previousCheckedOn}):</strong> ${parts.join("; ") }.</p>`;
+  }
+
+  similarBlock(p) {
+    const sims = similarProjects(this.allProjects(), p.regNo, 5);
+    if (sims.length === 0) return "";
+    return `<div class="similar"><h4>Similar projects to compare</h4>
+      <p class="muted">Same district, revised completion within ±18 months of this project:</p>
+      <ul class="project-results">${sims
+        .map(
+          (s) =>
+            `<li><button type="button" data-regno="${s.regNo}" class="project-hit"><strong>${s.name}</strong><span>${s.regNo} · ${s.locality}, ${s.district} · completion ${s.completionRevised} (${s.monthsFromTarget >= 0 ? "+" : ""}${s.monthsFromTarget} mo)${s.units ? ` · ${s.units} units` : ""}</span></button></li>`,
+        )
+        .join("")}</ul></div>`;
   }
 
   renderComplaint(p, findings) {
