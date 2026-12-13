@@ -42,7 +42,7 @@ const goodRoutes = {
   "demo_net.network.json": GOOD_NETWORK,
   "links.json": { version: 1, networks: {} },
   "action-bridge.html": "<html>bridge</html>",
-  "agent-card.json": { name: "Demo" },
+  "agent-card.json": { name: "Demo", url: "https://demo.example/demo_net", skills: [{ id: "s1", name: "Skill One" }] },
 };
 
 test("conforming site passes all checks", async () => {
@@ -87,6 +87,39 @@ test("optional artifacts missing produce WARNs, not FAILs", async () => {
   assert.equal(summary.fail, 0);
   assert.ok(checks.some((c) => c.id === "links.json" && c.level === "WARN"));
   assert.ok(checks.some((c) => c.id === "a2a.agent-card" && c.level === "WARN"));
+});
+
+test("unresolved ${} substitution in network fails (spec S2 resolved form)", async () => {
+  const bad = {
+    ...goodRoutes,
+    "demo_net.network.json": {
+      tools: [
+        {
+          name: "demo_front",
+          function: { description: "x", parameters: { type: "object" } },
+          instructions: "Key is ${API_KEY}",
+          tools: [],
+        },
+      ],
+    },
+  };
+  const { checks, summary } = await auditSite("https://demo.example/", fakeFetch(bad));
+  assert.ok(summary.fail >= 1);
+  assert.ok(checks.some((c) => c.level === "FAIL" && /unresolved/.test(c.detail)));
+});
+
+test("malformed A2A card fails; card without endpoint warns", async () => {
+  const badJson = { ...goodRoutes, "agent-card.json": "{not json" };
+  const r1 = await auditSite("https://demo.example/", fakeFetch(badJson));
+  assert.ok(r1.checks.some((c) => c.id === "a2a.agent-card" && c.level === "FAIL"));
+
+  const noEndpoint = { ...goodRoutes, "agent-card.json": { name: "Demo", skills: [{ id: "s" }] } };
+  const r2 = await auditSite("https://demo.example/", fakeFetch(noEndpoint));
+  assert.ok(r2.checks.some((c) => c.id === "a2a.agent-card" && c.level === "WARN"));
+
+  const noSkills = { ...goodRoutes, "agent-card.json": { name: "Demo", url: "https://x.example/", skills: [] } };
+  const r3 = await auditSite("https://demo.example/", fakeFetch(noSkills));
+  assert.ok(r3.checks.some((c) => c.id === "a2a.agent-card" && c.level === "FAIL"));
 });
 
 test("duplicate agent names fail", async () => {
