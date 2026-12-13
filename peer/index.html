@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clause Desk — agreement clauses in plain words (RERA Saathi peer site)</title>
+  <meta name="description" content="A peer agentic site that explains common flat-agreement clauses in plain words: possession, carpet area, payments, cancellation, maintenance, parking. General information, not legal advice.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="assistant.css">
+  <script type="module" src="js/app.js"></script>
+  <script type="module" src="site.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">§</span> Clause&nbsp;Desk</div>
+    <nav aria-label="Page">
+      <a href="#library">Clause library</a>
+      <a href="#assistant">Ask the desk</a>
+      <a href="https://vipulgote1999.github.io/rera-saathi/">RERA Saathi (caller site)</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="hero-heading">
+      <h1 id="hero-heading">Agreement clauses, in plain words.</h1>
+      <p>Clause Desk is the peer site of <a href="https://vipulgote1999.github.io/rera-saathi/">RERA Saathi</a>.
+      Any agentic site can ask it — after the visitor agrees on a consent card — what a common
+      clause usually means. It answers only from the library below, sends no verdicts, and
+      never asks for your agreement, name, or contacts.</p>
+      <p class="trust">General information only — not legal advice about any specific agreement.</p>
+    </section>
+
+    <section id="library" aria-labelledby="library-heading">
+      <h2 id="library-heading">Clause library</h2>
+      <label for="clause-search">Filter clauses</label>
+      <input id="clause-search" type="search" placeholder="possession, carpet, parking…" autocomplete="off">
+      <div id="clause-list"></div>
+    </section>
+
+    <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+      <h2 id="assistant-heading">Ask the Clause Desk</h2>
+      <p>On your own AI key, the assistant explains a clause topic from the library above.
+      Other sites’ agents can also call this desk through its published agent network.</p>
+      <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. The library still works.</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>General information only — not legal advice. This peer site publishes
+    <a href="agent-manifest.json">agent-manifest.json</a> and its agent network as JSON and
+    shares two read-only actions through its action bridge.</p>
+  </footer>
+</body>
+</html>
