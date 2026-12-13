@@ -13,7 +13,9 @@ extension, an overdue possession date, or a non-Active status before signing. RE
   within-12-months possession, registration age, penalty-on-record, status notes. Every
   finding is an evidence row with values and source. **No score, no verdict.**
 - **Asks**: promoter/RTI questions are drafted from the findings; the check can be sealed
-  as a SHA-256 hash-chained receipt (exportable JSON, tamper-evident).
+  as a SHA-256 hash-chained receipt (exportable JSON, tamper-evident), copied as a plain-text
+  summary, printed via a print stylesheet, or shared by deep link (`?project=P5…`).
+  A code-drawn timeline visualises original → revised completion vs today.
 - **Explains clauses** via a peer agentic site, the **Clause Desk** (`/peer/`): after a
   consent card, the assistant sends only the clause topic and brings back a plain-word
   explainer. General information, not legal advice.
@@ -24,6 +26,11 @@ extension, an overdue possession date, or a non-Active status before signing. RE
 - **Is callable by other agentic sites**: its bridge shares snapshot-only reads
   (`search_projects`, `check_project`) with any caller origin. Visitor-pasted projects
   are never shared. An A2A Agent Card is published at `/.well-known/agent-card.json`.
+  The same reads are also exposed as browser-native **WebMCP** tools when the browser
+  supports them (`js/webmcp.js`, no-op otherwise) and via a zero-dependency **MCP server**
+  in `mcp/` (deploy steps in `mcp/README.md`; honestly `available:false` until hosted).
+  Header chrome localises to **English / हिंदी / मराठी**; a fingerprint widget hashes the
+  published manifest + network in-browser for integrity pinning.
 - **Has an Android companion** (`android/`): a WebView shell with native navigation and
   share bridge — the mobile extension invited by spec §7 — tested with Maestro.
 
