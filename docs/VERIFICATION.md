@@ -4,7 +4,7 @@ Every claim below was produced by executing the named command/flow in this repo.
 
 | Check | Command / flow | Result |
 |---|---|---|
-| Unit tests (engine, receipts, clauses, helpers, WebMCP, MCP, i18n main+peer, integrity) | `node --test tests/*.test.mjs` | **51 pass, 0 fail** — KK Tathastu +4-month extension; 12-month boundary exact; unknown dates never guessed; parser regNo/dates/status/area/promoter + date-format variants; 1-byte receipt tamper detected; empty-findings seal refused; clause matching + refusal; timeline states; deep-link parsing; WebMCP registration no-op paths; MCP server integration (7 tests, live HTTP); locale key parity (both sites); integrity hashing |
+| Unit tests (engine, receipts, clauses, helpers, WebMCP, MCP, i18n main+peer, integrity, peer deep links) | `node --test tests/*.test.mjs` | **54 pass, 0 fail** — KK Tathastu +4-month extension; 12-month boundary exact; unknown dates never guessed; parser regNo/dates/status/area/promoter + date-format variants; 1-byte receipt tamper detected; empty-findings seal refused; clause matching + refusal + `?clause=` deep-link parsing (every library id addressable, unknowns rejected); timeline states; deep-link parsing; WebMCP registration no-op paths; MCP server integration (7 tests, live HTTP); locale key parity (both sites); integrity hashing |
 | Main network conformance | `node tools/build_network.mjs rera_saathi.hocon --manifest agent-manifest.json --check` | exit 0, no warnings (4815 instruction chars, 2 agents, 8 toolbox actions) |
 | Peer network conformance | `node tools/build_network.mjs peer/clause_desk.hocon --manifest peer/agent-manifest.json --check` | exit 0 (1 cruse warning: peer intentionally has no CRUSE) |
 | Cross-origin partner (local, 2 origins) | `node tools/check_partner.mjs http://127.0.0.1:8081/clause_desk --origin http://127.0.0.1:8090` | `OK: … can be called from …` — manifest, network, links, bridge all 200 with CORS |
@@ -18,7 +18,7 @@ Every claim below was produced by executing the named command/flow in this repo.
 
 | Lighthouse (local site) | `npx lighthouse http://127.0.0.1:8090/ --only-categories=accessibility,best-practices,performance,seo` | **Accessibility 100, Best Practices 100, Performance 100, SEO 100** (localhost simulation; only advisory: bf-cache). Automated subset only — not a full WCAG conformance claim |
 | Seal receipt E2E | Maestro `web-seal.yaml` + CDP browser drive | Seal renders "Receipt 1" in UI (Maestro flow passes); CDP drive of the same browser path: verify status reads `Chain verified: 1 receipt(s), no tampering detected` |
-| Android release signing | `apksigner sign` + `verify --print-certs` on release APK with throwaway keystore (outside repo) | Signature valid, signer certificate printed; real signing steps in `android/README.md` |
+| Android release signing | `apksigner sign` + `verify --print-certs` on release APK with throwaway keystore (outside repo) | Signature valid, signer certificate printed; real signing steps in `android/README.md`. On-emulator install of the signed APK was attempted twice but interrupted by host restarts before launch capture — signature validity does not depend on it |
 
 Screenshots: `docs/shots/web-home.png`, `docs/shots/web-check.png`, `docs/shots/web-check-timeline.png`, `docs/shots/web-hindi.png`, `docs/shots/android-app.png`. Improvement-round method + competitor RE findings: `docs/IMPROVEMENTS.md`.
 
