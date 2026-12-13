@@ -25,6 +25,7 @@ import {
 import { sealReceipt as sealReceiptHash, verifyChain } from "./receipt.js";
 import { fetchIntegrityReport } from "./integrity.js";
 import { emi, formatINR } from "./calculators.js";
+import { builderProfile, pricePerSqft, cautionSheet } from "./project-intel.js";
 import { initI18n } from "./i18n.js";
 
 const LS_PROJECTS = "reraSaathi.userProjects.v1";
@@ -135,6 +136,40 @@ export class ReraPage {
         box.textContent = `Could not fetch the published files: ${error.message}`;
       }
     });
+    $("#builder-btn")?.addEventListener("click", () => {
+      const box = $("#builder-results");
+      if (!box) return;
+      const profile = this.getBuilderProfile($("#builder-search")?.value ?? "");
+      if (!profile.ok) {
+        box.innerHTML = `<p role="alert">${profile.reason}</p>`;
+        return;
+      }
+      const counts = Object.entries(profile.byStatus)
+        .map(([k, v]) => `${k}: ${v}`)
+        .join(" · ");
+      box.innerHTML = `<h4>${profile.promoter} — ${profile.totalProjects} project(s)${profile.totalUnits ? `, ${profile.totalUnits.toLocaleString("en-IN")} units known` : ""}</h4>
+        <p class="muted">${counts}${profile.extendedCount ? ` · marked extended: ${profile.extendedCount}` : ""}. ${profile.coverageNote}</p>
+        <ul class="project-results">${profile.projects
+          .slice(0, 50)
+          .map(
+            (pr) =>
+              `<li><button type="button" data-regno="${pr.regNo}" class="project-hit"><strong>${pr.name}</strong><span>${pr.regNo} · ${pr.locality}, ${pr.district} · ${pr.status}</span></button></li>`,
+          )
+          .join("")}</ul>
+        ${profile.projects.length > 50 ? `<p class="muted">Showing first 50 of ${profile.totalProjects}.</p>` : ""}`;
+    });
+    $("#builder-results")?.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-regno]");
+      if (btn) this.checkProject(btn.dataset.regno, { scroll: true });
+    });
+    $("#persqft-btn")?.addEventListener("click", () => {
+      const out = $("#persqft-result");
+      if (!out) return;
+      const q = this.quotePricePerSqft($("#flat-price")?.value, $("#carpet-area")?.value);
+      out.innerHTML = q.ok
+        ? `<p><strong>${q.formatted}</strong> <span class="muted">(${formatINR(q.totalPriceRupees)} ÷ ${q.carpetSqft} sq ft). ${q.note}</span></p>`
+        : `<p role="alert">${q.reason}</p>`;
+    });
     $("#calc-btn")?.addEventListener("click", () => {
       const out = $("#calc-result");
       if (!out) return;
@@ -227,6 +262,9 @@ export class ReraPage {
       completionRevised: p.completionRevised,
       landAreaSqm: p.landAreaSqm,
       penaltyOnRecord: p.penaltyOnRecord,
+      units: typeof p.units === "number" ? p.units : null,
+      projectType: p.projectType ?? null,
+      planningAuthority: p.planningAuthority ?? null,
       demo: p.demo === true,
       source: p.source?.label ?? null,
     };
@@ -299,6 +337,37 @@ export class ReraPage {
       findings,
       questions: this.questions[p.regNo],
     };
+  }
+
+  getBuilderProfile(promoterQuery) {
+    const profile = builderProfile(this.allProjects(), promoterQuery);
+    if (!profile) {
+      return {
+        ok: false,
+        reason: `No snapshot record matches promoter "${promoterQuery}". The expanded snapshot covers Pune district; pasted projects are included when added.`,
+      };
+    }
+    return { ok: true, coverageNote: "Pune-district snapshot plus built-in and visitor-added records; other districts are not in this snapshot.", ...profile };
+  }
+
+  getProjectInternals(regNo) {
+    const p = findIn(this.allProjects(), regNo);
+    if (!p) return { ok: false, reason: `No project record matches "${regNo}".` };
+    return {
+      ok: true,
+      internals: {
+        ...this.projectSummary(p),
+        taluka: p.taluka ?? null,
+        pincode: p.pincode ?? null,
+        cautionSheet: cautionSheet(p, runChecks(p, todayISO())),
+      },
+    };
+  }
+
+  quotePricePerSqft(totalPriceRupees, carpetSqft) {
+    const q = pricePerSqft(totalPriceRupees, carpetSqft);
+    if (!q) return { ok: false, reason: "Give a total price above Rs 0 and a carpet area above 0 sq ft (both from the visitor, never invented)." };
+    return { ok: true, ...q, formatted: formatINR(q.perSqft) + " per sq ft", note: "Arithmetic on visitor-supplied numbers only; this is not a market-rate benchmark." };
   }
 
   compareProjects(regA, regB) {
@@ -465,6 +534,10 @@ export class ReraPage {
       <table><thead><tr><th>Finding (evidence, not a verdict)</th><th>Values</th><th>Source</th></tr></thead>
       <tbody>${rows}</tbody></table>
       ${this.timelineSvg(p)}
+      <div class="caution"><h4>Watch-outs before you book</h4><ul>${cautionSheet(p, findings)
+        .map((line) => `<li>${line}</li>`)
+        .join("")}</ul>
+      <p class="muted">Evidence-based flags from this record — not a score or a buy/avoid verdict.</p></div>
       <p class="actions">
         <button type="button" data-action="seal">Seal this check as a receipt</button>
         <button type="button" data-action="ask-clause">Ask what a clause means</button>
