@@ -152,6 +152,12 @@ Otari default (all three), 8 actions (FactGate and us).
     `llm_config.model_name` WARN (mock-1 placeholder trap). Both live sites
     remain 9 PASS / 0 WARN / 0 FAIL; FactGate control unchanged (8/1/0).
 
+## Round 16 (done)
+
+34. Audit tool: HTTPS transport check (loopback exception) + multi-network
+    isolation test. Live audit now 10 PASS / 0 WARN / 0 FAIL.
+35. Full 7-flow live Maestro suite re-run against production: 7/7 passed.
+
 ## Remaining queue
 
 - Host the MCP server (needs the entrant's chosen host account) → then flip
