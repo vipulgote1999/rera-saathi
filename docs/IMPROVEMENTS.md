@@ -77,6 +77,15 @@ Otari default (all three), 8 actions (FactGate and us).
 20. Live Lighthouse: all four categories 100 in production (LCP 1.2 s,
     initial weight 31 KiB thanks to deferred runtime boot).
 
+## Round 6 (done)
+
+21. Parser layout regression tests: multiline label/value and tab-separated
+    copy-paste layouts parse correctly; name extraction never swallows
+    following labels (behaviour already correct — now pinned).
+22. Mock-chat harness scenario 3: peer unreachable → allowed call fails
+    closed (error in tool results), front agent still completes. Spec §5
+    fail-closed behaviour now E2E-evidenced alongside S1/S2.
+
 ## Remaining queue
 
 - Host the MCP server (needs the entrant's chosen host account) → then flip
