@@ -182,6 +182,31 @@ test("missing llm_config.model_name warns when agents use instructions", async (
   assert.ok(checks.some((c) => c.level === "WARN" && /mock-1/.test(c.detail)));
 });
 
+test("public HTTP base warns on transport; loopback HTTP passes", async () => {
+  const pub = await auditSite("http://demo.example/", fakeFetch(goodRoutes));
+  assert.ok(pub.checks.some((c) => c.id === "transport.https" && c.level === "WARN"));
+  const local = await auditSite("http://127.0.0.1:8090/", fakeFetch(goodRoutes));
+  assert.ok(local.checks.some((c) => c.id === "transport.https" && c.level === "PASS"));
+});
+
+test("multi-network manifest: a broken second network fails independently", async () => {
+  const two = {
+    ...goodRoutes,
+    "agent-manifest.json": {
+      ...GOOD_MANIFEST,
+      networks: [
+        GOOD_MANIFEST.networks[0],
+        { name: "broken_net", front_man: "ghost", hocon: "./broken_net.network.json" },
+      ],
+    },
+    "broken_net.network.json": { tools: [] },
+  };
+  const { checks, summary } = await auditSite("https://demo.example/", fakeFetch(two));
+  assert.ok(summary.fail >= 1);
+  assert.ok(checks.some((c) => c.id === "network:broken_net" && c.level === "FAIL"));
+  assert.ok(checks.some((c) => c.id === "network:demo_net" && c.level === "PASS"));
+});
+
 test("duplicate agent names fail", async () => {
   const dup = {
     ...goodRoutes,
