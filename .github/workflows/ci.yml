@@ -19,3 +19,13 @@ jobs:
         run: node tools/build_network.mjs rera_saathi.hocon --manifest agent-manifest.json --check
       - name: Peer network conformance build check
         run: node tools/build_network.mjs peer/clause_desk.hocon --manifest peer/agent-manifest.json --check
+      - name: Audit served sites (main + peer) against MVP 0.3
+        run: |
+          node tools/serve_site.mjs . --host 127.0.0.1 --port 8090 --open-as 127.0.0.1 &
+          node tools/serve_site.mjs peer --host 127.0.0.1 --port 8081 --open-as 127.0.0.1 &
+          for i in $(seq 1 20); do
+            curl -sf http://127.0.0.1:8090/agent-manifest.json >/dev/null && curl -sf http://127.0.0.1:8081/agent-manifest.json >/dev/null && break;
+            sleep 1;
+          done
+          node tools/audit-agentic-site.mjs http://127.0.0.1:8090/
+          node tools/audit-agentic-site.mjs http://127.0.0.1:8081/
