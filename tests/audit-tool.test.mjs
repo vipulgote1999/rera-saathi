@@ -10,6 +10,8 @@ const GOOD_MANIFEST = {
   actions: { bridge: "./bridge/action-bridge.html", agentTools: ["check_project"] },
 };
 const GOOD_NETWORK = {
+  llm_config: { model_name: "alibaba/qwen3.8-flash" },
+  metadata: { sample_queries: ["Check the demo project"] },
   tools: [
     {
       name: "demo_front",
@@ -155,6 +157,29 @@ test("oversized instructions warn", async () => {
   const { checks, summary } = await auditSite("https://demo.example/", fakeFetch(big));
   assert.equal(summary.fail, 0);
   assert.ok(checks.some((c) => c.level === "WARN" && /5000-char/.test(c.detail)));
+});
+
+test("sample-query drift between manifest and network warns", async () => {
+  const drifted = {
+    ...goodRoutes,
+    "agent-manifest.json": {
+      ...GOOD_MANIFEST,
+      networks: [{ ...GOOD_MANIFEST.networks[0], sample_queries: ["Something else entirely"] }],
+    },
+  };
+  const { checks, summary } = await auditSite("https://demo.example/", fakeFetch(drifted));
+  assert.equal(summary.fail, 0);
+  assert.ok(checks.some((c) => c.level === "WARN" && /sample_queries differ/.test(c.detail)));
+});
+
+test("missing llm_config.model_name warns when agents use instructions", async () => {
+  const noModel = {
+    ...goodRoutes,
+    "demo_net.network.json": { tools: GOOD_NETWORK.tools },
+  };
+  const { checks, summary } = await auditSite("https://demo.example/", fakeFetch(noModel));
+  assert.equal(summary.fail, 0);
+  assert.ok(checks.some((c) => c.level === "WARN" && /mock-1/.test(c.detail)));
 });
 
 test("duplicate agent names fail", async () => {
