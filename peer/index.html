@@ -16,16 +16,17 @@
   <header class="site-header">
     <div class="brand"><span class="brand-mark" aria-hidden="true">§</span> Clause&nbsp;Desk</div>
     <nav aria-label="Page">
-      <a href="#library">Clause library</a>
-      <a href="#assistant">Ask the desk</a>
+      <a href="#library" data-i18n="nav.library">Clause library</a>
+      <a href="#assistant" data-i18n="nav.ask">Ask the desk</a>
       <a href="https://vipulgote1999.github.io/rera-saathi/">RERA Saathi (caller site)</a>
+    <span class="lang-toggle" role="group" aria-label="Language / भाषा"><button type="button" data-lang-toggle="en" aria-pressed="true">English</button><button type="button" data-lang-toggle="hi" aria-pressed="false" lang="hi">हिंदी</button><button type="button" data-lang-toggle="mr" aria-pressed="false" lang="mr">मराठी</button></span>
     </nav>
   </header>
 
   <main>
     <section class="hero" aria-labelledby="hero-heading">
-      <h1 id="hero-heading">Agreement clauses, in plain words.</h1>
-      <p>Clause Desk is the peer site of <a href="https://vipulgote1999.github.io/rera-saathi/">RERA Saathi</a>.
+      <h1 id="hero-heading" data-i18n="hero.title">Agreement clauses, in plain words.</h1>
+      <p data-i18n="hero.lead">Clause Desk is the peer site of <a href="https://vipulgote1999.github.io/rera-saathi/">RERA Saathi</a>.
       Any agentic site can ask it — after the visitor agrees on a consent card — what a common
       clause usually means. It answers only from the library below, sends no verdicts, and
       never asks for your agreement, name, or contacts.</p>
@@ -33,14 +34,14 @@
     </section>
 
     <section id="library" aria-labelledby="library-heading">
-      <h2 id="library-heading">Clause library</h2>
-      <label for="clause-search">Filter clauses</label>
+      <h2 id="library-heading" data-i18n="library.heading">Clause library</h2>
+      <label for="clause-search" data-i18n="library.filter">Filter clauses</label>
       <input id="clause-search" type="search" placeholder="possession, carpet, parking…" autocomplete="off">
       <div id="clause-list"></div>
     </section>
 
     <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
-      <h2 id="assistant-heading">Ask the Clause Desk</h2>
+      <h2 id="assistant-heading" data-i18n="assistant.heading">Ask the Clause Desk</h2>
       <p>On your own AI key, the assistant explains a clause topic from the library above.
       Other sites’ agents can also call this desk through its published agent network.</p>
       <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. The library still works.</p>
