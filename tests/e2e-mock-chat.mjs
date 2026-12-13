@@ -210,6 +210,44 @@ try {
   console.log("DEBUG3 tail:", answer3.slice(-300).replace(/\n+/g, " | "));
   check("front agent still completes when peer is unreachable", answer3.includes("(mock summary)"));
   check("peer failure surfaces as error/declined in tool results (fail closed)", /error|fail|unavailable|declined|skipped|not.*reach|fetch/i.test(answer3));
+
+  // --- Scenario 4: manual UI — seal, export download, question persistence ---
+  await send("Page.navigate", { url: "http://127.0.0.1:8095/?scenario=manual&project=P52100080148" });
+  await sleep(2500);
+  await evalJs("document.querySelector('[data-action=\"seal\"]')?.click()");
+  await sleep(1500);
+  const receiptListText = (await evalJs("document.querySelector('#receipt-list')?.innerText || ''")) ?? "";
+  check("manual seal renders Receipt 1", receiptListText.includes("Receipt 1"));
+  const storedHash = await evalJs("JSON.parse(localStorage.getItem('reraSaathi.receipts.v1') || '[]')[0]?.hash");
+  check("sealed receipt stored with hash", typeof storedHash === "string" && /^[0-9a-f]{64}$/.test(storedHash));
+  await evalJs(`(() => {
+    const orig = URL.createObjectURL.bind(URL);
+    window.__lastBlob = null;
+    URL.createObjectURL = (blob) => { window.__lastBlob = blob; return orig(blob); };
+    return 'patched';
+  })()`);
+  await evalJs("document.querySelector('#export-btn')?.click()");
+  await sleep(800);
+  const exported = await evalJs("window.__lastBlob ? window.__lastBlob.text() : null");
+  let exportOk = false;
+  try {
+    const parsed = JSON.parse(exported);
+    exportOk = Array.isArray(parsed) && parsed[0]?.hash === storedHash && parsed[0]?.payload?.regNo === "P52100080148";
+  } catch { exportOk = false; }
+  check("exported JSON matches stored sealed receipt (hash + regNo)", exportOk);
+  await evalJs(`(() => {
+    const t = document.querySelector('#question-list textarea');
+    if (t) { t.value = t.value + ' (edited in e2e)'; }
+    document.querySelector('[data-action="save-questions"]')?.click();
+    return t ? 'edited' : 'no-textarea';
+  })()`);
+  await sleep(500);
+  await send("Page.reload");
+  await sleep(2500);
+  await evalJs("document.querySelector('[data-regno=\"P52100080148\"]')?.click()");
+  await sleep(800);
+  const persisted = await evalJs("document.querySelector('#question-list textarea')?.value || ''");
+  check("edited question persists across reload (localStorage)", persisted.includes("(edited in e2e)"));
   ws.close();
 } catch (error) {
   console.error("E2E harness error:", error);
