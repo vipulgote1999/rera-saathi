@@ -1,0 +1,77 @@
+{
+  "brand": "RERA Saathi Assistant",
+  "networks": [
+    {
+      "name": "rera_saathi",
+      "front_man": "rera_saathi_assistant",
+      "hocon": "./rera_saathi.network.json",
+      "description": "Check a MahaRERA project from public registry facts: completion extensions, possession timing, status notes, promoter questions, and sealed receipts.",
+      "tags": ["agentified-website"],
+      "sample_queries": [
+        "Check project P52100080148 and tell me what changed",
+        "Compare KK Tathastu with Lakeview Heights (Demo)",
+        "What questions should I ask the promoter of K K Tathastu?",
+        "My agreement says possession in 24 months. What does that clause usually mean?",
+        "Seal the check for P52100080148 as a receipt"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "https://vipulgote1999.github.io",
+    "http://127.0.0.1:8081"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls only the Clause Desk peer (production Pages subpath or local demo origins), after the visitor agrees on a consent card. Only the clause topic is sent."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "rera_saathi",
+    "front_man": "rera_saathi_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": { "primary": "#0e4f4a" },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "rera_saathi",
+        "front_man": "rera_saathi_assistant",
+        "aliases": ["rera_saathi", "rera_saathi_assistant"],
+        "url": "rera_saathi"
+      }
+    ],
+    "imports": [],
+    "link_updates": { "mode": "browser-local" }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_registry_state",
+      "search_projects",
+      "check_project",
+      "compare_projects",
+      "parse_and_add_project",
+      "get_question_list",
+      "update_question_list",
+      "seal_receipt"
+    ]
+  }
+}

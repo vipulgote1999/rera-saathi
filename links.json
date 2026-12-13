@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "networks": {
+    "rera_saathi": {
+      "clause_desk": "https://vipulgote1999.github.io/rera-saathi/peer/clause_desk"
+    }
+  }
+}
