@@ -207,6 +207,28 @@ test("multi-network manifest: a broken second network fails independently", asyn
   assert.ok(checks.some((c) => c.id === "network:demo_net" && c.level === "PASS"));
 });
 
+test("links.json binding outside allowed_peers fails; invalid JSON fails", async () => {
+  const badOrigin = {
+    ...goodRoutes,
+    "links.json": { version: 1, networks: { demo_net: { peer: "https://stranger.example/peer_net" } } },
+  };
+  const r1 = await auditSite("https://demo.example/", fakeFetch(badOrigin));
+  assert.ok(r1.checks.some((c) => c.id === "links.json" && c.level === "FAIL" && /outside allowed_peers/.test(c.detail)));
+
+  const badJson = { ...goodRoutes, "links.json": "{oops" };
+  const r2 = await auditSite("https://demo.example/", fakeFetch(badJson));
+  assert.ok(r2.checks.some((c) => c.id === "links.json" && c.level === "FAIL"));
+});
+
+test("links.json bindings inside allowed_peers pass with binding count", async () => {
+  const ok = {
+    ...goodRoutes,
+    "links.json": { version: 1, networks: { demo_net: { peer: "https://peer.example/demo_net" } } },
+  };
+  const { checks } = await auditSite("https://demo.example/", fakeFetch(ok));
+  assert.ok(checks.some((c) => c.id === "links.json" && c.level === "PASS" && /1 binding/.test(c.detail)));
+});
+
 test("duplicate agent names fail", async () => {
   const dup = {
     ...goodRoutes,
