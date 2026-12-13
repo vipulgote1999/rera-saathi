@@ -69,7 +69,7 @@ no third-party trademarks/music. Upload public to YouTube, paste link in Devpost
 - [ ] Screenshots: `docs/shots/web-home.png`, `web-check.png`, `android-app.png` (Devpost needs ≥1)
 - [ ] Video recorded per script above, public on YouTube
 - [ ] Devpost: register ("Join hackathon"), paste text + live URL + video link + screenshots
-- [ ] Otari (optional): claim $10 credit while available — https://otari.ai/dashboard/subscribe?region=us&invite=h4nx-u3d2-ztp8-xhm9 (first 100) — then add 1–2 sentences of Otari feedback in the submission + your Otari account email per the Devpost prompt
+- [ ] Otari (optional): claim $10 credit while available — https://otari.ai/dashboard/subscribe?region=us&invite=h4nx-u3d2-ztp8-xhm9 (first 100) — then add 1–2 sentences of Otari feedback in the submission + your Otari account email per the Devpost prompt. Fill-in template (edit to match your real experience; do not submit as-is): "Otari's browser-callable OpenAI-compatible endpoint let our static site use `alibaba/qwen3.8-flash` as the manifest default with visitor BYOK. One improvement: <the concrete friction you hit, e.g. key provisioning steps / model availability / error message clarity>."
 - [ ] List on NANDA Index (https://nandaindex.org/) and PR this site into cognizant-ai-labs/agentic-web `docs/agentic_websites.md`
 - [ ] Decide: keep the real KK Tathastu record (public facts only) or flip it to demo before submitting
 - [ ] Deadline: **11 Jan 2027, 16:00 UTC**
