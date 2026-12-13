@@ -209,6 +209,26 @@ Otari default (all three), 8 actions (FactGate and us).
     correct) — that path is instead covered deterministically by CDP
     harness scenario 5. Existing Maestro flows re-tuned (scroll budgets).
 
+## Round 19 (done)
+
+42. **Agent capability expansion** (user-requested): builder history by
+    promoter (snapshot aggregation: status counts, extended count, known
+    units), project internals (units, type, taluka/pincode, planning
+    authority from pasted text, caution sheet), price-per-sqft from
+    visitor-supplied numbers. All three exposed as agent actions
+    (`website_get_builder_profile`, `website_get_project_internals`,
+    `website_quote_price_per_sqft`) + manual UI (builder search, caution
+    block in results, ₹/sqft mini-calculator). Sold-inventory and market
+    ₹/sqft benchmarks are NOT in any legitimate free dataset we hold —
+    those stay as InspectRERA deep links, never fabricated.
+43. **Caution sheet instead of a verdict**: deterministic watch-outs
+    (extension months, overdue, penalty, non-Active status, snapshot
+    coverage limits, project size) — evidence lines with questions to ask,
+    deliberately no score/buy-avoid verdict.
+44. Harness caught a real bug: adding tools without raising the front
+    agent's `max_steps` (12 → 20) stalls completion; fixed in the network
+    and re-verified (23 harness checks, ALL PASS).
+
 ## Remaining queue
 
 - Host the MCP server (needs the entrant's chosen host account) → then flip
