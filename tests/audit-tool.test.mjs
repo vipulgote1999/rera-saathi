@@ -1,0 +1,99 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { auditSite } from "../tools/audit-agentic-site.mjs";
+
+const GOOD_MANIFEST = {
+  networks: [{ name: "demo_net", front_man: "demo_front", hocon: "./demo_net.network.json" }],
+  llm_router: { base_url: "https://api.otari.ai/api/v1" },
+  peer_policy: { mode: "closed" },
+  actions: { bridge: "./bridge/action-bridge.html", agentTools: ["check_project"] },
+};
+const GOOD_NETWORK = {
+  tools: [
+    {
+      name: "demo_front",
+      function: { description: "Front", parameters: { type: "object" } },
+      instructions: "Be helpful.",
+      tools: ["website_check_project", "https://peer.example/demo_net"],
+    },
+    {
+      // Official build shape for toolbox agents: name + toolbox only; the
+      // runtime expands function.* from site-actions.js at load time.
+      name: "website_check_project",
+      toolbox: "website_check_project",
+    },
+  ],
+};
+
+function fakeFetch(routes) {
+  return async (url) => {
+    const key = Object.keys(routes).find((k) => String(url).includes(k));
+    if (!key) return new Response("not found", { status: 404 });
+    const r = routes[key];
+    return new Response(typeof r === "string" ? r : JSON.stringify(r), {
+      status: 200,
+      headers: { "access-control-allow-origin": "*", "content-type": "application/json" },
+    });
+  };
+}
+
+const goodRoutes = {
+  "agent-manifest.json": GOOD_MANIFEST,
+  "demo_net.network.json": GOOD_NETWORK,
+  "links.json": { version: 1, networks: {} },
+  "action-bridge.html": "<html>bridge</html>",
+  "agent-card.json": { name: "Demo" },
+};
+
+test("conforming site passes all checks", async () => {
+  const { checks, summary } = await auditSite("https://demo.example/", fakeFetch(goodRoutes));
+  assert.equal(summary.fail, 0, JSON.stringify(checks.filter((c) => c.level === "FAIL")));
+  assert.ok(checks.some((c) => c.id === "cors.manifest" && c.level === "PASS"));
+  assert.ok(checks.some((c) => c.id === "a2a.agent-card" && c.level === "PASS"));
+});
+
+test("missing front agent and unresolved tool ref fail with ids", async () => {
+  const bad = {
+    ...goodRoutes,
+    "demo_net.network.json": {
+      tools: [
+        {
+          name: "someone_else",
+          function: { description: "x", parameters: { type: "object" } },
+          instructions: "hi",
+          tools: ["ghost_tool"],
+        },
+      ],
+    },
+  };
+  const { checks, summary } = await auditSite("https://demo.example/", fakeFetch(bad));
+  assert.ok(summary.fail >= 2);
+  assert.ok(checks.some((c) => c.level === "FAIL" && /front_man/.test(c.detail)));
+  assert.ok(checks.some((c) => c.level === "FAIL" && /ghost_tool/.test(c.detail)));
+});
+
+test("missing manifest fails fast with a single FAIL", async () => {
+  const { summary } = await auditSite("https://demo.example/", fakeFetch({}));
+  assert.equal(summary.fail, 1);
+  assert.equal(summary.pass, 0);
+});
+
+test("optional artifacts missing produce WARNs, not FAILs", async () => {
+  const routes = {
+    "agent-manifest.json": GOOD_MANIFEST,
+    "demo_net.network.json": GOOD_NETWORK,
+  };
+  const { checks, summary } = await auditSite("https://demo.example/", fakeFetch(routes));
+  assert.equal(summary.fail, 0);
+  assert.ok(checks.some((c) => c.id === "links.json" && c.level === "WARN"));
+  assert.ok(checks.some((c) => c.id === "a2a.agent-card" && c.level === "WARN"));
+});
+
+test("duplicate agent names fail", async () => {
+  const dup = {
+    ...goodRoutes,
+    "demo_net.network.json": { tools: [GOOD_NETWORK.tools[0], GOOD_NETWORK.tools[0]] },
+  };
+  const { checks } = await auditSite("https://demo.example/", fakeFetch(dup));
+  assert.ok(checks.some((c) => c.level === "FAIL" && /duplicate/.test(c.detail)));
+});
