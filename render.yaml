@@ -1,0 +1,15 @@
+# Render blueprint for the MCP server (optional hosting path).
+# In Render: New -> Blueprint -> select this repo. It builds mcp/Dockerfile
+# and serves the MCP endpoint at https://<service>.onrender.com/mcp
+# Then follow the wiring steps in mcp/README.md (agent_mcp.available + the
+# MCP descriptor in rera_saathi.hocon) to point the site at it.
+services:
+  - type: web
+    name: rera-saathi-mcp
+    runtime: docker
+    dockerfilePath: ./mcp/Dockerfile
+    dockerContext: .
+    healthCheckPath: /
+    envVars:
+      - key: HOST
+        value: 0.0.0.0

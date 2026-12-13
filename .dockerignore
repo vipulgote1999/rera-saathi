@@ -1,0 +1,16 @@
+.git
+.github
+android
+docs
+maestro
+tests
+tools
+templates
+runtime
+peer/runtime
+peer/bridge
+bridge
+*.md
+*.html
+*.json
+!manifest.webmanifest
