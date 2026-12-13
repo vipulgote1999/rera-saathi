@@ -13,6 +13,9 @@ import {
   compareProjects,
   buildQuestions,
   parseRegistryText,
+  completionTimeline,
+  summaryText,
+  regNoFromSearch,
 } from "./check-engine.js";
 import { sealReceipt as sealReceiptHash, verifyChain } from "./receipt.js";
 
@@ -73,6 +76,7 @@ export class ReraPage {
       if (btn) this.checkProject(btn.dataset.regno);
     });
     $("#check-results")?.addEventListener("click", (e) => {
+      if (e.target.closest("[data-action='copy-summary']")) this.copySummary();
       if (e.target.closest("[data-action='seal']")) this.sealReceipt(this.selectedRegNo);
       if (e.target.closest("[data-action='ask-clause']")) {
         this.doc.querySelector("#assistant")?.scrollIntoView({ behavior: "smooth" });
@@ -112,6 +116,17 @@ export class ReraPage {
     this.fillCompareSelects();
     this.renderSearch("");
     this.renderReceipts();
+    // Shareable deep links: ?project=<regNo> and ?compare=<regNoA>,<regNoB>
+    const deep = regNoFromSearch(this.doc.location?.search ?? "");
+    if (deep.compare) {
+      const [a, b] = deep.compare;
+      const selA = this.doc.querySelector("#compare-a");
+      const selB = this.doc.querySelector("#compare-b");
+      if (selA) selA.value = a;
+      if (selB) selB.value = b;
+      this.renderCompare(a, b);
+    }
+    if (deep.project) this.checkProject(deep.project);
     return this;
   }
 
@@ -264,6 +279,43 @@ export class ReraPage {
     URL.revokeObjectURL(a.href);
   }
 
+  async copySummary() {
+    const p = findIn(this.allProjects(), this.selectedRegNo);
+    const status = this.doc.querySelector("#copy-summary-status");
+    if (!p) return;
+    const text = summaryText(p, this.lastFindings, todayISO());
+    try {
+      await navigator.clipboard.writeText(text);
+      if (status) status.textContent = "Summary copied — paste it into any message.";
+    } catch {
+      if (status) status.textContent = "Copy failed in this browser. The summary text is:\n" + text;
+    }
+  }
+
+  timelineSvg(p) {
+    const t = completionTimeline(p, todayISO());
+    if (!t.original || !t.revised) return "";
+    const ms = (iso) => new Date(iso + "T00:00:00Z").getTime();
+    const lo = Math.min(ms(t.original), ms(t.today));
+    const hi = Math.max(ms(t.revised), ms(t.today));
+    const span = Math.max(hi - lo, 1);
+    const x = (iso) => Math.round(40 + ((ms(iso) - lo) / span) * 520);
+    const overdue = t.state === "overdue";
+    const label = `Completion timeline for ${p.name}: original ${t.original}, revised ${t.revised}, today ${t.today}${t.monthsAdded > 0 ? `, extended by ${t.monthsAdded} months` : ""}`;
+    return `<figure class="timeline"><svg viewBox="0 0 600 92" role="img" aria-label="${label}" width="100%">
+      <line x1="40" y1="42" x2="560" y2="42" stroke="#0e4f4a" stroke-width="3"/>
+      <line x1="${x(t.original)}" y1="42" x2="${x(t.revised)}" y2="42" stroke="#f5c044" stroke-width="7"/>
+      <circle cx="${x(t.original)}" cy="42" r="6" fill="#0e4f4a"/>
+      <circle cx="${x(t.revised)}" cy="42" r="6" fill="${overdue ? "#b3402a" : "#093b37"}"/>
+      <line x1="${x(t.today)}" y1="24" x2="${x(t.today)}" y2="60" stroke="#14201d" stroke-width="2" stroke-dasharray="3 3"/>
+      <text x="${x(t.original)}" y="72" text-anchor="middle" font-size="12">Original<br/></text>
+      <text x="${x(t.original)}" y="86" text-anchor="middle" font-size="11">${t.original}</text>
+      <text x="${x(t.revised)}" y="20" text-anchor="middle" font-size="12" font-weight="bold">Revised</text>
+      <text x="${x(t.revised)}" y="72" text-anchor="middle" font-size="11">${t.revised}</text>
+      <text x="${x(t.today)}" y="20" text-anchor="middle" font-size="11">today</text>
+    </svg><figcaption class="muted">Original → revised completion${t.monthsAdded > 0 ? ` (+${t.monthsAdded} months)` : ""}${overdue ? " — revised date is already past" : ""}. Dashed marker: today.</figcaption></figure>`;
+  }
+
   // ---- rendering ----
   renderSearch(text) {
     const box = this.doc.querySelector("#project-results");
@@ -302,10 +354,13 @@ export class ReraPage {
         Land: ${p.landAreaSqm ?? "—"} sq m ${p.demo ? "· <strong>DEMO record</strong>" : ""}</p>
       <table><thead><tr><th>Finding (evidence, not a verdict)</th><th>Values</th><th>Source</th></tr></thead>
       <tbody>${rows}</tbody></table>
+      ${this.timelineSvg(p)}
       <p class="actions">
         <button type="button" data-action="seal">Seal this check as a receipt</button>
         <button type="button" data-action="ask-clause">Ask what a clause means</button>
+        <button type="button" data-action="copy-summary">Copy summary</button>
       </p>
+      <p id="copy-summary-status" role="status"></p>
       <p class="muted">Questions for the promoter are built below from these findings. The assistant can explain any row — and, after you agree on a consent card, ask the Clause Desk peer site what an agreement clause means (clause topic only, never your documents).</p>`;
   }
 
