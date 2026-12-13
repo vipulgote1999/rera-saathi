@@ -1,6 +1,6 @@
 // The Clause Desk page: a browsable clause library plus the App.page object
 // that site-actions.js exposes to any calling site's runtime.
-import { CLAUSES, listClauses, explainClause } from "./clause-data.js";
+import { CLAUSES, listClauses, explainClause, clauseIdFromSearch } from "./clause-data.js";
 import { initI18n } from "./i18n.js";
 
 function todayISO() {
@@ -24,6 +24,13 @@ export class ClausePage {
           <p class="muted">${c.sourceNote}</p>
         </article>`,
       ).join("");
+    }
+    // Shareable deep link: ?clause=<id> scrolls to and highlights that clause.
+    const linked = clauseIdFromSearch(this.doc.location?.search ?? "");
+    if (linked) {
+      const node = this.doc.querySelector(`#clause-${linked}`);
+      node?.classList.add("highlight");
+      node?.scrollIntoView({ block: "start" });
     }
     const q = this.doc.querySelector("#clause-search");
     q?.addEventListener("input", () => {
