@@ -19,6 +19,7 @@ import {
 } from "./check-engine.js";
 import { sealReceipt as sealReceiptHash, verifyChain } from "./receipt.js";
 import { fetchIntegrityReport } from "./integrity.js";
+import { initI18n } from "./i18n.js";
 
 const LS_PROJECTS = "reraSaathi.userProjects.v1";
 const LS_QUESTIONS = "reraSaathi.questions.v1";
@@ -70,6 +71,7 @@ export class ReraPage {
   }
 
   start() {
+    initI18n(this.doc);
     const $ = (s) => this.doc.querySelector(s);
     $("#project-search")?.addEventListener("input", (e) => this.renderSearch(e.target.value));
     $("#project-results")?.addEventListener("click", (e) => {
