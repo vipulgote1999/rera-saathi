@@ -1,0 +1,13 @@
+name: "EMI calculator computes from prefilled defaults"
+url: ${SITE_URL}
+---
+- openLink: ${SITE_URL}#calculators
+- tapOn: "English"
+- scrollUntilVisible:
+    element: "Calculate EMI"
+    direction: DOWN
+    timeout: 12000
+    visibilityPercentage: 50
+- tapOn: "Calculate EMI"
+- assertVisible: "Total interest"
+- assertVisible: "Total payable"
