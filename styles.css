@@ -74,6 +74,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 }
 .button-link:hover { background: #eef4f1; }
 .calc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: .8rem; }
+.caution { background: var(--note-bg); border: 1px solid #ead9a0; border-radius: 10px; padding: .8rem 1.1rem; margin: 1rem 0; }
+.caution h4 { margin: 0 0 .4rem; font-family: system-ui, sans-serif; }
+.caution ul { margin: 0; padding-left: 1.2rem; }
 
 .project-results { list-style: none; padding: 0; margin: .6rem 0; display: grid; gap: .4rem; }
 .project-hit { width: 100%; text-align: left; background: var(--card); color: var(--ink);
