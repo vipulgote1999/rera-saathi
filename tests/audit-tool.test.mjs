@@ -6,6 +6,7 @@ const GOOD_MANIFEST = {
   networks: [{ name: "demo_net", front_man: "demo_front", hocon: "./demo_net.network.json" }],
   llm_router: { base_url: "https://api.otari.ai/api/v1" },
   peer_policy: { mode: "closed" },
+  allowed_peers: ["https://peer.example"],
   actions: { bridge: "./bridge/action-bridge.html", agentTools: ["check_project"] },
 };
 const GOOD_NETWORK = {
@@ -120,6 +121,40 @@ test("malformed A2A card fails; card without endpoint warns", async () => {
   const noSkills = { ...goodRoutes, "agent-card.json": { name: "Demo", url: "https://x.example/", skills: [] } };
   const r3 = await auditSite("https://demo.example/", fakeFetch(noSkills));
   assert.ok(r3.checks.some((c) => c.id === "a2a.agent-card" && c.level === "FAIL"));
+});
+
+test("peer URL origin outside allowed_peers fails (closed policy)", async () => {
+  const bad = {
+    ...goodRoutes,
+    "agent-manifest.json": { ...GOOD_MANIFEST, allowed_peers: ["https://other.example"] },
+  };
+  const { checks, summary } = await auditSite("https://demo.example/", fakeFetch(bad));
+  assert.ok(summary.fail >= 1);
+  assert.ok(checks.some((c) => c.level === "FAIL" && /not in allowed_peers/.test(c.detail)));
+});
+
+test("open peer_policy skips the origin allowlist check", async () => {
+  const open = {
+    ...goodRoutes,
+    "agent-manifest.json": { ...GOOD_MANIFEST, peer_policy: { mode: "open" }, allowed_peers: [] },
+  };
+  const { summary } = await auditSite("https://demo.example/", fakeFetch(open));
+  assert.equal(summary.fail, 0);
+});
+
+test("oversized instructions warn", async () => {
+  const big = {
+    ...goodRoutes,
+    "demo_net.network.json": {
+      tools: [
+        { ...GOOD_NETWORK.tools[0], instructions: "x".repeat(5100) },
+        GOOD_NETWORK.tools[1],
+      ],
+    },
+  };
+  const { checks, summary } = await auditSite("https://demo.example/", fakeFetch(big));
+  assert.equal(summary.fail, 0);
+  assert.ok(checks.some((c) => c.level === "WARN" && /5000-char/.test(c.detail)));
 });
 
 test("duplicate agent names fail", async () => {
