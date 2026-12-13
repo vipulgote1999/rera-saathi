@@ -1,0 +1,15 @@
+appId: com.rerasaathi
+name: "RERA Saathi Android companion launches with native navigation"
+---
+# WebView DOM text is not exposed in the Android view hierarchy, so this
+# flow asserts the native shell (bottom navigation) that wraps the site.
+- launchApp:
+    clearState: true
+- assertVisible: "Check a project"
+- assertVisible: "Ask assistant"
+- assertVisible: "Receipts"
+- assertVisible: "Share"
+- tapOn: "Ask assistant"
+- assertVisible: "Check a project"
+- tapOn: "Receipts"
+- assertVisible: "Ask assistant"
