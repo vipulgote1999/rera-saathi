@@ -1,0 +1,32 @@
+{
+  "name": "Clause Desk",
+  "description": "Explains common flat-agreement clauses in plain words from a published library. General information, not legal advice. Browser-run peer network; callers send a clause topic only.",
+  "url": "https://vipulgote1999.github.io/rera-saathi/peer/clause_desk",
+  "version": "1.0.0",
+  "protocolVersion": "0.3.0",
+  "preferredTransport": "HTTP+JSON",
+  "capabilities": { "streaming": false, "pushNotifications": false },
+  "defaultInputModes": ["text/plain"],
+  "defaultOutputModes": ["text/plain"],
+  "skills": [
+    {
+      "id": "explain_clause",
+      "name": "Explain an agreement clause",
+      "description": "Plain-word meaning and watch-fors for possession, carpet area, payment schedule, cancellation, maintenance, parking and related clauses.",
+      "tags": ["agreement", "clauses", "plain-language"]
+    },
+    {
+      "id": "get_clause_library",
+      "name": "List explainable clauses",
+      "description": "The published clause library topics.",
+      "tags": ["agreement", "library"]
+    }
+  ],
+  "additionalInterfaces": [
+    {
+      "transport": "OPEN_AGENTIC_WEB",
+      "url": "https://vipulgote1999.github.io/rera-saathi/peer/agent-manifest.json",
+      "description": "Open Agentic Web (MVP Profile 0.3) manifest for clause_desk; load the network in the caller's browser runtime after visitor consent."
+    }
+  ]
+}
