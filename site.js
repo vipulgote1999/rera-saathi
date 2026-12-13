@@ -18,6 +18,23 @@ export class AssistantMount {
   };
 
   static async start() {
+    // Defer the runtime download until the assistant section approaches the
+    // viewport (or a short fallback fires): zero-key visitors who never
+    // scroll here should not pay for the agent runtime's JS up front.
+    const section = document.querySelector("#assistant");
+    if (section && typeof IntersectionObserver !== "undefined") {
+      const status = document.querySelector("#assistant-status");
+      if (status) status.textContent = "Assistant connects when you reach this section. The check workbench above works without it.";
+      await new Promise((resolve) => {
+        let done = false;
+        const finish = () => { if (!done) { done = true; observer.disconnect(); resolve(); } };
+        const observer = new IntersectionObserver((entries) => {
+          if (entries.some((e) => e.isIntersecting)) finish();
+        }, { rootMargin: "700px" });
+        observer.observe(section);
+        setTimeout(finish, 3000);
+      });
+    }
     const status = document.querySelector("#assistant-status");
     const siteBase = new URL("./", import.meta.url).href;
     try {
