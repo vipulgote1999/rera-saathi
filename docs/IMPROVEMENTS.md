@@ -69,6 +69,14 @@ Otari default (all three), 8 actions (FactGate and us).
     via the peer's request log, not the summary text.
 18. Compare-table gallery screenshot; signed-APK screenshot (round 3).
 
+## Round 5 (done)
+
+19. Print/PDF proof: headless-Chrome print-to-PDF inspected via text
+    extraction — evidence, values, source, questions print; assistant and
+    buttons are hidden by the print stylesheet. No CSS defects found.
+20. Live Lighthouse: all four categories 100 in production (LCP 1.2 s,
+    initial weight 31 KiB thanks to deferred runtime boot).
+
 ## Remaining queue
 
 - Host the MCP server (needs the entrant's chosen host account) → then flip
