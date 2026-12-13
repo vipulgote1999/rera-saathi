@@ -196,6 +196,16 @@ export async function auditSite(baseUrl, fetchFn = fetch) {
     }
   }
 
+  // §3.2/§3.3: HTTPS required except loopback development.
+  {
+    const isLoopback = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])[:/]/.test(base);
+    if (base.startsWith("https://") || isLoopback) {
+      checks.push(pass("transport.https", isLoopback && !base.startsWith("https://") ? "loopback HTTP (development exception)" : "HTTPS"));
+    } else {
+      checks.push(warn("transport.https", "public HTTP base — MVP 0.3 requires HTTPS outside loopback"));
+    }
+  }
+
   // §3.2 optional A2A card (+ content sanity when present)
   try {
     const r = await fetchText(fetchFn, resolveUrl(base, ".well-known/agent-card.json"));
