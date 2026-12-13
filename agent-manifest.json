@@ -69,6 +69,8 @@
       "check_project",
       "compare_projects",
       "parse_and_add_project",
+      "get_area_guidance_value",
+      "get_city_price_trend",
       "get_locality_pulse",
       "find_similar_projects",
       "get_builder_profile",
