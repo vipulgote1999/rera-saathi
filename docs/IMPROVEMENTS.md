@@ -229,6 +229,24 @@ Otari default (all three), 8 actions (FactGate and us).
     agent's `max_steps` (12 → 20) stalls completion; fixed in the network
     and re-verified (23 harness checks, ALL PASS).
 
+## Round 21 (done)
+
+45. **Delay analytics + locality pulse + similar projects** (researched
+    from InspectRERA's delay-index and AskRera's free delayed/lapsed
+    datasets — same computation over our CC BY snapshot):
+    `delayStats` (extended share, avg/max extension months, overdue count,
+    definitions printed assumptions-side), folded into builder profiles;
+    `localityPulse` by district/taluka/pincode; `similarProjects`
+    (same district, completion ±18mo). New agent actions
+    `website_get_locality_pulse`, `website_find_similar_projects`;
+    UI: locality pulse block, delay line in builder profile, similar-
+    projects list in check results. Paid-only data (complaints, quarterly
+    sales/progress) deliberately NOT fabricated — InspectRERA deep links
+    remain the route to those.
+46. Harness scenario 7 (CDP): locality pulse + similar block over the real
+    snapshot. Front max_steps already 20 covers the enlarged toolbox;
+    instructions trimmed to stay under the 5000-char builder budget (4999).
+
 ## Remaining queue
 
 - Host the MCP server (needs the entrant's chosen host account) → then flip
