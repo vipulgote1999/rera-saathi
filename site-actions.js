@@ -19,6 +19,9 @@ class SiteActions {
     actions.register(SiteActions.checkProjectAction());
     actions.register(SiteActions.compareProjectsAction());
     actions.register(SiteActions.parseAndAddProjectAction());
+    actions.register(SiteActions.getBuilderProfileAction());
+    actions.register(SiteActions.getProjectInternalsAction());
+    actions.register(SiteActions.quotePricePerSqftAction());
     actions.register(SiteActions.getQuestionListAction());
     actions.register(SiteActions.updateQuestionListAction());
     actions.register(SiteActions.sealReceiptAction());
@@ -99,6 +102,54 @@ class SiteActions {
         properties: { text: SiteActions.textField("The registry page text exactly as the visitor pasted it.", 20000) },
       },
       execute: (args) => App.page.parseAndAddProject(args.text),
+    };
+  }
+
+  static getBuilderProfileAction() {
+    return {
+      name: "get_builder_profile",
+      description: "Aggregate the snapshot by promoter/builder name (case-insensitive substring): how many projects they have here, counts by register status (including how many are marked extended), known total units, and the project list with registration numbers. Coverage is the Pune-district snapshot plus built-in and visitor-added records; say so when reporting. Read-only.",
+      effect: "read",
+      inputSchema: {
+        type: "object",
+        additionalProperties: false,
+        required: ["promoter"],
+        properties: { promoter: SiteActions.textField("Builder/promoter name fragment from the visitor, e.g. 'Naiknavare'.", 120) },
+      },
+      execute: (args) => App.page.getBuilderProfile(args.promoter),
+    };
+  }
+
+  static getProjectInternalsAction() {
+    return {
+      name: "get_project_internals",
+      description: "Read one project's internal record fields: units, project type, taluka/pincode, planning authority when the pasted record shows it, dates, status, source — plus its deterministic caution sheet (watch-outs from the findings; no score or verdict). Read-only.",
+      effect: "read",
+      inputSchema: {
+        type: "object",
+        additionalProperties: false,
+        required: ["regNo"],
+        properties: { regNo: SiteActions.textField("Registration number, e.g. P52100080148.", 20) },
+      },
+      execute: (args) => App.page.getProjectInternals(args.regNo),
+    };
+  }
+
+  static quotePricePerSqftAction() {
+    return {
+      name: "quote_price_per_sqft",
+      description: "Divide a visitor-supplied total price by a visitor-supplied carpet area to get rupees per carpet sq ft. Arithmetic only — never invent a price, area, or market rate. Read-only.",
+      effect: "read",
+      inputSchema: {
+        type: "object",
+        additionalProperties: false,
+        required: ["totalPriceRupees", "carpetSqft"],
+        properties: {
+          totalPriceRupees: { type: "number", minimum: 1, description: "Total flat price in rupees as the visitor gave it." },
+          carpetSqft: { type: "number", minimum: 1, description: "Carpet area in square feet as the visitor gave it." },
+        },
+      },
+      execute: (args) => App.page.quotePricePerSqft(args.totalPriceRupees, args.carpetSqft),
     };
   }
 
