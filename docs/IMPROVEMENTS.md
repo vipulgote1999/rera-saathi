@@ -92,6 +92,13 @@ Otari default (all three), 8 actions (FactGate and us).
     harness — 36 peer requests during the allowed call, none with
     Authorization. Custom branded 404 page (Pages convention).
 
+## Round 8 (done)
+
+24. Seal-confirmation dialog logic unit-tested in Node (details, refusals for
+    unknown regNo and no-findings, exact-call text) — the custom dialog path
+    previously only reachable via a real LLM call.
+25. README hero screenshot (check + timeline) for skim readers/judges.
+
 ## Remaining queue
 
 - Host the MCP server (needs the entrant's chosen host account) → then flip
