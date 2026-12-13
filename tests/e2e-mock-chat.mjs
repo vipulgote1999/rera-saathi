@@ -1,0 +1,118 @@
+// E2E harness (not part of `node --test`): drives the real site in headless
+// Chrome via CDP against a THROWAWAY fixture copy whose manifest uses the
+// runtime's deterministic mock router (browser://mock), so the full agent
+// loop — chat submit, tool dispatch to website actions, peer consent cards,
+// summary rendering — is exercised with no API key and no network model.
+//
+// Usage:  node tests/e2e-mock-chat.mjs
+// Requires: google-chrome on PATH (or CHROME_BIN), Node >= 22 (global WebSocket).
+// Exits non-zero if the mock summary or the KK Tathastu record never appears.
+import { spawn } from "node:child_process";
+import { cpSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const chromeBin = process.env.CHROME_BIN || "/opt/google/chrome/chrome";
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// --- fixture: copy site (minus android/.git/shots), flip manifest to mock ---
+const fixture = mkdtempSync(path.join(tmpdir(), "rera-mock-site-"));
+cpSync(repoRoot, fixture, {
+  recursive: true,
+  filter: (src) => !/(^|\/)(android|\.git|docs\/shots)(\/|$)/.test(src),
+});
+const manifestPath = path.join(fixture, "agent-manifest.json");
+const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+manifest.llm_router = { base_url: "browser://mock", mock: true, byok_router: "browser://mock" };
+writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
+
+const server = spawn("node", ["tools/serve_site.mjs", fixture, "--host", "127.0.0.1", "--port", "8095", "--open-as", "127.0.0.1"], {
+  cwd: repoRoot, stdio: "ignore",
+});
+const chrome = spawn(chromeBin, [
+  "--headless=new", "--no-sandbox", "--disable-gpu",
+  "--remote-debugging-port=9224", "--user-data-dir=/tmp/rera-cdp-profile-e2e", "about:blank",
+], { stdio: "ignore" });
+
+let failures = 0;
+const check = (name, ok) => { console.log(`${ok ? "PASS" : "FAIL"} ${name}`); if (!ok) failures++; };
+
+try {
+  for (let i = 0; i < 20; i++) {
+    try { if ((await fetch("http://127.0.0.1:8095/")).ok) break; } catch {}
+    await sleep(500);
+  }
+  let targets;
+  for (let i = 0; i < 40; i++) {
+    try { targets = await (await fetch("http://127.0.0.1:9224/json/list")).json(); if (targets?.length) break; } catch {}
+    await sleep(500);
+  }
+  const page = targets.find((t) => t.type === "page");
+  const ws = new WebSocket(page.webSocketDebuggerUrl);
+  await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
+  let seq = 0;
+  const pending = new Map();
+  ws.onmessage = (ev) => {
+    const msg = JSON.parse(ev.data);
+    if (msg.id && pending.has(msg.id)) { pending.get(msg.id)(msg); pending.delete(msg.id); }
+  };
+  const send = (method, params = {}) => new Promise((res) => {
+    const id = ++seq; pending.set(id, res);
+    ws.send(JSON.stringify({ id, method, params }));
+  });
+  const evalJs = async (expr) => {
+    const r = await send("Runtime.evaluate", { expression: expr, awaitPromise: true, returnByValue: true });
+    return r.result?.result?.value;
+  };
+  await send("Page.enable");
+  await send("Runtime.enable");
+  await send("Emulation.setDeviceMetricsOverride", { width: 1100, height: 900, deviceScaleFactor: 1, mobile: false });
+  await send("Page.navigate", { url: "http://127.0.0.1:8095/#assistant" });
+  for (let i = 0; i < 24; i++) {
+    await sleep(1000);
+    if (await evalJs("!!document.querySelector('#ns-input')")) break;
+  }
+  check("chat input mounts (mock router, no key)", !!(await evalJs("!!document.querySelector('#ns-input')")));
+  check("status connected without key", (await evalJs("document.querySelector('#assistant-status')?.textContent"))?.includes("connected") ?? false);
+  await evalJs("document.querySelector('#ns-input')?.scrollIntoView({block:'center'}); document.querySelector('#ns-input')?.focus()");
+  await send("Input.insertText", { text: "Check project P52100080148 and tell me what changed" });
+  const typedValue = await evalJs("document.querySelector('#ns-input')?.value");
+  check("message typed into chat input", (typedValue ?? "").includes("P52100080148"));
+  await evalJs(`(() => {
+    const input = document.querySelector('#ns-input');
+    const f = input?.closest('form');
+    if (f) { f.requestSubmit(); return 'form'; }
+    input?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    return 'enter';
+  })()`);
+  let answer = "";
+  let declines = 0;
+  for (let i = 0; i < 40; i++) {
+    await sleep(1500);
+    answer = (await evalJs("document.querySelector('#ns-msgs')?.innerText || ''")) ?? "";
+    if (answer.includes("(mock summary)")) break;
+    const declined = await evalJs(`(() => {
+      const btns = [...document.querySelectorAll('#ns-msgs button')];
+      const d = btns.find((b) => b.textContent.trim() === 'Decline');
+      if (d) { d.click(); return true; }
+      return false;
+    })()`);
+    if (declined) declines++;
+  }
+  if (!answer.includes("(mock summary)")) console.log("DEBUG answer tail:", answer.slice(-400).replace(/\n+/g, " | "));
+  check("peer consent card(s) gated the call (declined in harness)", declines >= 1);
+  check("mock summary rendered", answer.includes("(mock summary)"));
+  check("summary grounded in tool output (KK Tathastu record)", answer.includes("P52100080148") && answer.includes("K K Tathastu"));
+  ws.close();
+} catch (error) {
+  console.error("E2E harness error:", error);
+  failures++;
+} finally {
+  chrome.kill("SIGKILL");
+  server.kill("SIGKILL");
+  rmSync(fixture, { recursive: true, force: true });
+}
+console.log(failures === 0 ? "E2E MOCK CHAT: ALL PASS" : `E2E MOCK CHAT: ${failures} FAILURE(S)`);
+process.exit(failures === 0 ? 0 : 1);
