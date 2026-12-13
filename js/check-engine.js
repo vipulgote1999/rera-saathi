@@ -306,7 +306,12 @@ export function parseRegistryText(text) {
     name: name.replace(/\s+/g, " ").trim(),
     locality: grab(/Village\s+([A-Za-z ]{2,40})/i) ?? "Unknown locality",
     district: grab(/District\s+([A-Za-z ]{2,40})/i) ?? "Unknown district",
-    promoter: null,
+    promoter: (() => {
+      const org =
+        grab(/Organization Name\s+([A-Za-z0-9 .&'-]{3,80}?)(?=\s+(?:PAN|Address|Organization Type)\b)/i) ??
+        grab(/Promoter(?: Name)?\s*:?\s+([A-Za-z0-9 .&'-]{3,80})/i);
+      return org ? org.replace(/\s+/g, " ").trim() : null;
+    })(),
     status: grab(/Project Status\s+([A-Za-z]+)/i) ?? null,
     registeredOn: (() => {
       const m = new RegExp(`Date of Registration\\s*:\\s*${DATE_TOKEN}`, "i").exec(t);
