@@ -1,0 +1,68 @@
+name: Refresh registry data
+
+# Every three days: re-download the AskRera MahaRERA dataset (CC BY 4.0,
+# the same legitimate source the shipped snapshot was built from — this
+# workflow never scrapes MahaRERA itself). If the CSV sha256 still matches
+# tools/snapshot-csv.sha256 the run is a no-op (zero commits). If it
+# changed, rebuild the snapshot + RESIDEX chunk + hero stat, run the full
+# test suite and both conformance checks, and only then bot-commit the
+# generated files. ASR guidance values revise annually (Ready Reckoner)
+# and stay a manual tools/extract-asr.py run — not scheduled here.
+
+on:
+  schedule:
+    - cron: "17 5 */3 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-data
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Download snapshot CSV and compare sha256 pin
+        id: fetch
+        run: |
+          node tools/fetch-snapshot.mjs /tmp/maharera-projects.csv
+          if node tools/fetch-snapshot.mjs --check /tmp/maharera-projects.csv; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Snapshot CSV unchanged — nothing to refresh."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "Snapshot CSV changed — rebuilding generated data."
+          fi
+      - name: Rebuild snapshot, RESIDEX chunk, and hero stat
+        if: steps.fetch.outputs.changed == 'true'
+        run: |
+          node tools/build-snapshot.mjs /tmp/maharera-projects.csv --districts "Pune,Thane,Mumbai Suburban,Raigarh,Nashik"
+          node tools/build-residex.mjs
+          node tools/update-hero-stat.mjs
+          sha256sum /tmp/maharera-projects.csv | cut -d' ' -f1 > tools/snapshot-csv.sha256
+      - name: Verify refreshed data (tests + conformance)
+        if: steps.fetch.outputs.changed == 'true'
+        run: |
+          node --test tests/*.test.mjs
+          node tools/build_network.mjs rera_saathi.hocon --manifest agent-manifest.json --check
+          node tools/build_network.mjs peer/clause_desk.hocon --manifest peer/agent-manifest.json --check
+      - name: Commit refreshed data
+        if: steps.fetch.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add js/snapshot-data.js js/residex-data.js tools/snapshot-csv.sha256 index.html
+          if git diff --cached --quiet; then
+            echo "No effective diff after rebuild — no commit."
+            exit 0
+          fi
+          SHA8=$(cut -c1-8 tools/snapshot-csv.sha256)
+          git commit -m "chore(data): scheduled snapshot refresh (csv $SHA8)"
+          git push
