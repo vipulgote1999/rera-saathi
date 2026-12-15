@@ -142,7 +142,7 @@ class SiteActions {
   static getLocalityPulseAction() {
     return {
       name: "get_locality_pulse",
-      description: "Aggregate a place over the snapshot (district, taluka or pincode substring): project counts by status plus delay statistics (extended share, average/max extension months, overdue count — definitions included). Coverage is the Pune-district snapshot plus built-ins and pasted records. Read-only.",
+      description: "Aggregate a place over the snapshot (district, taluka or pincode substring): project counts by status plus delay statistics (extended share, average/max extension months, overdue count — definitions included). Coverage is the shipped snapshot (Pune, Thane, Mumbai Suburban, Raigarh, Nashik) plus built-ins and pasted records. Read-only.",
       effect: "read",
       inputSchema: {
         type: "object",
@@ -172,7 +172,7 @@ class SiteActions {
   static getBuilderProfileAction() {
     return {
       name: "get_builder_profile",
-      description: "Aggregate the snapshot by promoter/builder name (case-insensitive substring): how many projects they have here, counts by register status, delay statistics (extended share, average/max extension months, overdue count, definitions included), known total units, and the project list with registration numbers. Coverage is the Pune-district snapshot plus built-in and visitor-added records; say so when reporting. Read-only.",
+      description: "Aggregate the snapshot by promoter/builder name (case-insensitive substring): how many projects they have here, counts by register status, delay statistics (extended share, average/max extension months, overdue count, definitions included), known total units, and the project list with registration numbers. Coverage is the shipped snapshot (Pune, Thane, Mumbai Suburban, Raigarh, Nashik) plus built-in and visitor-added records; say so when reporting. Read-only.",
       effect: "read",
       inputSchema: {
         type: "object",
