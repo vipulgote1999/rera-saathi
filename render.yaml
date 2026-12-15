@@ -9,6 +9,7 @@ services:
     runtime: docker
     dockerfilePath: ./mcp/Dockerfile
     dockerContext: .
+    plan: free
     healthCheckPath: /
     envVars:
       - key: HOST
