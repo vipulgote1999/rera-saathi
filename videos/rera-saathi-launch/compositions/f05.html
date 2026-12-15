@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <script src="../assets/vendor/gsap.min.js"></script>
+    <style>
+      html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #fdfcf8; }
+      .scene { position: absolute; inset: 0; background: #fdfcf8; font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif; }
+      .caption-top { position: absolute; left: 210px; top: 120px; opacity: 0; font-size: 46px; font-weight: 800; color: #093b37; }
+      .table { position: absolute; left: 50%; top: 280px; transform: translateX(-50%); width: 1500px; background: #fff; border: 1px solid #dde5e0; border-radius: 14px; overflow: hidden; }
+      .trow { display: grid; grid-template-columns: 46% 24% 30%; }
+      .cell { padding: 26px 28px; border-right: 1px solid #dde5e0; }
+      .cell:last-child { border-right: none; }
+      .thead .cell { background: #eef3f0; font-size: 30px; font-weight: 700; color: #14201d; }
+      .tbody .cell { font-size: 33px; color: #14201d; line-height: 1.45; min-height: 150px; }
+      .tbody .cell b { color: #093b37; white-space: nowrap; }
+      .fade-cell { opacity: 0; }
+      .caption-bot { position: absolute; left: 210px; bottom: 120px; opacity: 0; font-size: 32px; color: #5b6b66; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="f05" data-width="1920" data-height="1080">
+      <div class="clip scene" id="scene-f05" data-start="0" data-duration="8" data-track-index="1">
+        <div class="caption-top">Code computes. Evidence, not a verdict.</div>
+        <div class="table">
+          <div class="trow thead">
+            <div class="cell fade-cell">Finding (evidence, not a verdict)</div>
+            <div class="cell fade-cell">Values</div>
+            <div class="cell fade-cell">Source</div>
+          </div>
+          <div class="trow tbody">
+            <div class="cell fade-cell">Proposed completion date was extended</div>
+            <div class="cell fade-cell">original: <b>2035-12-31</b><br />revised: <b>2036-04-30</b><br />monthsAdded: <b id="months">0</b></div>
+            <div class="cell fade-cell">MahaRERA public project page P52100080148</div>
+          </div>
+        </div>
+        <div class="caption-bot">Every row carries its values — and its source.</div>
+      </div>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      const monthsEl = document.getElementById("months");
+      const counter = { n: 0 };
+      tl.fromTo(".caption-top", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.55, ease: "power2.out" }, 0.3);
+      tl.fromTo(".thead .fade-cell", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.45, stagger: 0.35, ease: "power2.out" }, 0.9);
+      tl.fromTo(".tbody .fade-cell", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.45, stagger: 0.35, ease: "power2.out" }, 2.0);
+      tl.to(counter, {
+        n: 4, duration: 1.1, ease: "power1.out",
+        onUpdate: () => { monthsEl.textContent = String(Math.round(counter.n)); },
+      }, 3.1);
+      tl.fromTo(monthsEl, { scale: 1 }, { scale: 1.35, duration: 0.22, yoyo: true, repeat: 1, ease: "power2.out" }, 4.2);
+      tl.fromTo(".caption-bot", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.55, ease: "power2.out" }, 4.8);
+      window.__timelines = window.__timelines || {};
+      window.__timelines["f05"] = tl;
+    </script>
+  </body>
+</html>
