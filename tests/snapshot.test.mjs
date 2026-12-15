@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseCsv, mapRow, selectRows } from "../tools/build-snapshot.mjs";
+import { parseCsv, mapRow, selectRows, parseBuildArgs } from "../tools/build-snapshot.mjs";
 import {
   decodeSnapshotRow,
   loadSnapshot,
@@ -38,6 +38,23 @@ test("selectRows filters district and excludes curated regNos", () => {
   assert.equal(rows.length, 1);
   assert.equal(rows[0][0], "P52100000168");
   assert.equal(skippedExcluded, 1);
+});
+
+test("parseBuildArgs accepts both --districts <list> and --districts=<list>", () => {
+  const space = parseBuildArgs(["/tmp/x.csv", "--districts", "Pune,Thane", "--out", "/tmp/out.js"]);
+  assert.equal(space.csvPath, "/tmp/x.csv");
+  assert.deepEqual(space.districts, ["Pune", "Thane"]);
+  assert.equal(space.out, "/tmp/out.js");
+
+  const equals = parseBuildArgs(["--districts=Pune,Thane", "/tmp/y.csv"]);
+  assert.equal(equals.csvPath, "/tmp/y.csv");
+  assert.deepEqual(equals.districts, ["Pune", "Thane"]);
+  assert.equal(equals.out, "js/snapshot-data.js");
+
+  // A flag with no value keeps its default and does not eat the CSV path.
+  const noValue = parseBuildArgs(["/tmp/z.csv", "--out"]);
+  assert.equal(noValue.csvPath, "/tmp/z.csv");
+  assert.equal(noValue.out, "js/snapshot-data.js");
 });
 
 test("decodeSnapshotRow maps status codes to display labels", () => {
