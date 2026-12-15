@@ -179,6 +179,13 @@
         <button type="button" data-action="export" id="export-btn">Export receipts (JSON)</button>
       </p>
       <p id="receipt-verify-status" role="status"></p>
+      <h3 data-i18n="verify.heading">Verify a receipt</h3>
+      <p class="muted" data-i18n="verify.lead">Paste a receipt JSON exported from any browser — verification runs locally in this tab.</p>
+      <label for="receipt-verify-input" data-i18n="verify.label">Receipt JSON</label>
+      <textarea id="receipt-verify-input" rows="6"></textarea>
+      <p><button type="button" id="receipt-verify-btn" data-i18n="verify.button">Verify receipt</button></p>
+      <p id="receipt-paste-status" role="status"></p>
+      <p class="muted" data-i18n="verify.honesty">Hash-chain tamper-evidence — anyone can verify; this is not a signature.</p>
     </section>
 
     <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
@@ -217,6 +224,11 @@
     <p>RERA Saathi is an open agentic website: it publishes
     <a href="agent-manifest.json">agent-manifest.json</a> and its agent network as JSON, runs them
     in your browser, and can be called by other agentic sites. Built for the Open Agentic Web Challenge.</p>
+    <p><span data-i18n="judges.heading">For judges &amp; developers:</span>
+    <a href="agent-mcp.json">MCP descriptor</a> ·
+    <a href=".well-known/agent-card.json">A2A Agent Card</a> ·
+    <a href="tools/audit-agentic-site.mjs">conformance auditor</a> ·
+    <a href="#assistant">sample queries</a></p>
     <p>For deeper register data across 28 state RERAs, see the independent free library
     <a href="https://inspectrera.com/" target="_blank" rel="noopener">InspectRERA</a> — check
     results on this site link to its search for the same registration number.</p>
