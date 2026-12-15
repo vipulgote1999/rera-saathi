@@ -1,0 +1,14 @@
+name: "Receipt verifier section renders on the receipts surface"
+url: ${SITE_URL}
+---
+# Smoke: the paste-a-receipt verifier UI is present with its honesty line.
+# The verify logic itself is pinned by tests/receipt.test.mjs (exported-JSON
+# round-trip) — Maestro has no reliable multi-line textarea input here.
+- openLink: ${SITE_URL}#receipts
+- scrollUntilVisible:
+    element: "Verify a receipt"
+    direction: DOWN
+    timeout: 15000
+- assertVisible: "Verify a receipt"
+- assertVisible: "Verify receipt"
+- assertVisible: "this is not a signature"
