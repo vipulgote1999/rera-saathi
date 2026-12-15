@@ -336,13 +336,23 @@ quotes need verified official text), 4-agent network (instructions already
 4,995/5,000 chars), embeddable web component, full landing restructure,
 full-body Marathi translation.
 
+## Round 25 (done) — MCP hosted, availability flipped
+
+56. Entrant deployed via Vercel (`npx vercel --prod`); endpoint verified live
+    on the stable alias (tools/list, Wakad → 19, KK check, preflight 204,
+    evil-Origin 403; hashed deployment URL is auth-walled by default).
+    Manifest flipped to `available:true` + endpoint/tools, front agent gained
+    the MCP descriptor (origin added to `allowed_peers` per official-build
+    enforcement), network rebuilt clean, snapshot coverage copy corrected
+    to the five shipped districts everywhere it was stale, Hosted-MCP hero
+    pill added. RERA Saathi is now the only surveyed entry with bridge +
+    A2A card + WebMCP + hosted MCP simultaneously live.
+
 ## Remaining queue
 
-- Host the MCP server: adapter + deploy steps are ready (round 24, #51);
-  remaining is the entrant's one-time `npx vercel login` + `--prod`, then
-  flip `agent_mcp.available` and add the MCP descriptor to the network
-  (steps in `mcp/README.md`). Add the "Hosted MCP for agents" hero pill
-  in the same change (deliberately omitted until the endpoint is live).
+- Publish the film MP4 (`videos/rera-saathi-launch/renders/video.mp4`,
+  gitignored) as a release/Devpost attachment and link it from the
+  submission as the product-intro supplement (round 24/25).
 - First scheduled data-refresh run on GitHub Actions (workflow added
   round 24; local dry-run was throttled by this machine's ~10 KB/s to
   askrera.com — the job is time-boxed and sha-gated).
