@@ -39,6 +39,11 @@ export const STRINGS = {
     "assistant.heading": "Ask RERA Saathi",
     "integrity.heading": "Verify this site's published agent files",
     "lang.toggle": "Language / भाषा / भाषा",
+    "chips.label": "Try an example:",
+    "chip.kk": "Example: KK Tathastu",
+    "chip.extended": "Extended completion",
+    "chip.overdue": "Overdue possession",
+    "chip.penalty": "Penalty on record",
   },
   hi: {
     "nav.check": "प्रोजेक्ट जांचें",
@@ -68,6 +73,11 @@ export const STRINGS = {
     "assistant.heading": "RERA Saathi से पूछें",
     "integrity.heading": "इस साइट की प्रकाशित एजेंट फ़ाइलें सत्यापित करें",
     "lang.toggle": "Language / भाषा / भाषा",
+    "chips.label": "उदाहरण आज़माएँ:",
+    "chip.kk": "उदाहरण: KK Tathastu",
+    "chip.extended": "बढ़ी हुई पूर्णता तिथि",
+    "chip.overdue": "समय बीता कब्ज़ा",
+    "chip.penalty": "रिकॉर्ड पर जुर्माना",
   },
   mr: {
     "nav.check": "प्रकल्प तपासा",
@@ -97,6 +107,11 @@ export const STRINGS = {
     "assistant.heading": "RERA Saathi ला विचारा",
     "integrity.heading": "या साइटच्या प्रकाशित एजंट फायली तपासा",
     "lang.toggle": "Language / भाषा / भाषा",
+    "chips.label": "उदाहरण वापरून पहा:",
+    "chip.kk": "उदाहरण: KK Tathastu",
+    "chip.extended": "वाढवलेली पूर्णता तारीख",
+    "chip.overdue": "मुदत उलटलेला ताबा",
+    "chip.penalty": "नोंदीवर दंड",
   },
 };
 
