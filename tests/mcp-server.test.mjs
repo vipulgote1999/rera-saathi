@@ -1,6 +1,8 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "../mcp/server.mjs";
+import { PROJECTS, decodeSnapshotRow, searchSnapshot } from "../js/registry-data.js";
+import { SNAPSHOT_META, SNAPSHOT_ROWS } from "../js/snapshot-data.js";
 
 let server;
 let base;
@@ -70,3 +72,41 @@ test("unknown project is a tool result with ok:false, not a crash", async () => 
   assert.equal(callToolText(body).ok, false);
   assert.equal(body.result.isError, true);
 });
+
+// --- full-snapshot parity (site search === MCP search) ---
+
+function siteMergedList() {
+  const label = `AskRera MahaRERA dataset (CC BY 4.0) as of ${SNAPSHOT_META.asOf}`;
+  const byReg = new Map(PROJECTS.map((p) => [p.regNo, p]));
+  for (const tuple of SNAPSHOT_ROWS) {
+    const record = decodeSnapshotRow(tuple, label);
+    if (!byReg.has(record.regNo)) byReg.set(record.regNo, record);
+  }
+  return [...byReg.values()];
+}
+
+test("search_projects searches the full snapshot and matches site search for Wakad", async () => {
+  const { body } = await rpc("tools/call", { name: "search_projects", arguments: { query: "Wakad" } });
+  const out = callToolText(body);
+  const expected = searchSnapshot(siteMergedList(), "Wakad");
+  assert.ok(expected.length > 0);
+  assert.equal(out.count, expected.length);
+  assert.deepEqual(
+    out.projects.map((p) => p.regNo).sort(),
+    expected.map((p) => p.regNo).sort(),
+  );
+});
+
+test("check_project resolves snapshot-only records and keeps curated rows curated", async () => {
+  const snapshotOnly = await rpc("tools/call", { name: "check_project", arguments: { regNo: "P52100000168" } });
+  const snapOut = callToolText(snapshotOnly.body);
+  assert.equal(snapOut.ok, true);
+  assert.equal(snapOut.project.regNo, "P52100000168");
+  assert.ok(snapOut.findings.length > 0);
+
+  const curated = await rpc("tools/call", { name: "check_project", arguments: { regNo: "P52100080148" } });
+  const curatedOut = callToolText(curated.body);
+  assert.equal(curatedOut.project.demo, false);
+  assert.match(String(curatedOut.project.source), /MahaRERA public project page/);
+});
+
