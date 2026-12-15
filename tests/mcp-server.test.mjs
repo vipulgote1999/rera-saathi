@@ -1,5 +1,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
+import { createServer as createHttpServer } from "node:http";
+import { createHmac } from "node:crypto";
 import { createServer } from "../mcp/server.mjs";
 import { PROJECTS, decodeSnapshotRow, searchSnapshot } from "../js/registry-data.js";
 import { SNAPSHOT_META, SNAPSHOT_ROWS } from "../js/snapshot-data.js";
@@ -108,5 +110,107 @@ test("check_project resolves snapshot-only records and keeps curated rows curate
   const curatedOut = callToolText(curated.body);
   assert.equal(curatedOut.project.demo, false);
   assert.match(String(curatedOut.project.source), /MahaRERA public project page/);
+});
+
+// --- hardening: protocol clamp, annotations, 405, body cap, origin ---
+
+test("initialize clamps unknown protocolVersion and carries instructions", async () => {
+  const bad = await rpc("initialize", { protocolVersion: "2999-01-01" });
+  assert.equal(bad.body.result.protocolVersion, "2025-06-18");
+  assert.match(bad.body.result.instructions, /snapshot/i);
+  const ok = await rpc("initialize", { protocolVersion: "2025-03-26" });
+  assert.equal(ok.body.result.protocolVersion, "2025-03-26");
+});
+
+test("tools/list carries read-only annotations and closed schemas", async () => {
+  const { body } = await rpc("tools/list", {});
+  for (const t of body.result.tools) {
+    assert.equal(t.annotations.readOnlyHint, true);
+    assert.equal(t.annotations.openWorldHint, false);
+    assert.equal(t.inputSchema.additionalProperties, false);
+  }
+});
+
+test("GET /mcp is 405 and oversized bodies are rejected", async () => {
+  const res = await fetch(`${base}/mcp`);
+  assert.equal(res.status, 405);
+  const big = await fetch(`${base}/mcp`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping", params: { pad: "x".repeat(70_000) } }),
+  });
+  assert.equal(big.status, 400);
+  assert.equal((await big.json()).error.code, -32600);
+});
+
+test("disallowed Origin is 403 while an allowed Origin passes", async () => {
+  const bad = await fetch(`${base}/mcp`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Origin: "https://evil.example" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
+  });
+  assert.equal(bad.status, 403);
+  const good = await fetch(`${base}/mcp`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Origin: "https://vipulgote1999.github.io" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
+  });
+  assert.equal(good.status, 200);
+});
+
+// --- outbound webhooks ---
+
+async function startReceiver() {
+  const events = [];
+  const srv = createHttpServer(async (req, res) => {
+    let raw = "";
+    for await (const c of req) raw += c;
+    events.push({ headers: req.headers, raw });
+    res.writeHead(204); res.end();
+  });
+  await new Promise((r) => srv.listen(0, "127.0.0.1", r));
+  return { srv, events, url: `http://127.0.0.1:${srv.address().port}/hook` };
+}
+
+test("tools/call dispatches one HMAC-signed webhook; initialize/tools/list dispatch none", async () => {
+  const { srv, events, url } = await startReceiver();
+  process.env.WEBHOOK_URL = url;
+  process.env.WEBHOOK_SECRET = "test-secret";
+  try {
+    await rpc("initialize", {});
+    await rpc("tools/list", {});
+    assert.equal(events.length, 0);
+    await rpc("tools/call", { name: "check_project", arguments: { regNo: "P52100080148" } });
+    assert.equal(events.length, 1);
+    const { headers, raw } = events[0];
+    assert.equal(headers["x-rera-event"], "mcp.tool_call");
+    const expect = createHmac("sha256", "test-secret").update(raw).digest("hex");
+    assert.equal(headers["x-rera-signature"], `sha256=${expect}`);
+    const payload = JSON.parse(raw);
+    assert.equal(payload.tool, "check_project");
+    assert.equal(payload.ok, true);
+    assert.ok(payload.resultSummary.findings > 0);
+    assert.ok(!("projects" in payload), "payload carries summaries, never project arrays");
+    assert.ok(!JSON.stringify(payload).includes("P52100080148\"") || payload.args.regNo === "P52100080148");
+  } finally {
+    delete process.env.WEBHOOK_URL;
+    delete process.env.WEBHOOK_SECRET;
+    srv.close();
+  }
+});
+
+test("webhooks are inert when unset and fail open when the receiver is unreachable", async () => {
+  delete process.env.WEBHOOK_URL;
+  const quiet = await rpc("tools/call", { name: "check_project", arguments: { regNo: "P52100080148" } });
+  assert.equal(quiet.status, 200);
+  process.env.WEBHOOK_URL = "http://127.0.0.1:1/hook";
+  try {
+    const t0 = Date.now();
+    const loud = await rpc("tools/call", { name: "check_project", arguments: { regNo: "P52100080148" } });
+    assert.equal(loud.status, 200);
+    assert.ok(Date.now() - t0 < 1500, `fail-open latency: ${Date.now() - t0}ms`);
+  } finally {
+    delete process.env.WEBHOOK_URL;
+  }
 });
 
