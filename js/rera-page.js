@@ -10,6 +10,8 @@ import {
   loadSnapshot,
   mergedProjects,
   getSnapshotMeta,
+  findExampleProjects,
+  escHtml,
 } from "./registry-data.js";
 import {
   runChecks,
@@ -28,7 +30,7 @@ import { emi, formatINR, cityTrend } from "./calculators.js";
 import { RESIDEX_SERIES, RESIDEX_META } from "./residex-data.js";
 import { guidanceForArea, guidanceForProject } from "./area-rates.js";
 import { builderProfile, pricePerSqft, cautionSheet, localityPulse, similarProjects } from "./project-intel.js";
-import { initI18n } from "./i18n.js";
+import { initI18n, STRINGS, storedLang } from "./i18n.js";
 
 const LS_PROJECTS = "reraSaathi.userProjects.v1";
 const LS_QUESTIONS = "reraSaathi.questions.v1";
@@ -90,6 +92,11 @@ export class ReraPage {
       const btn = e.target.closest("[data-regno]");
       if (btn) this.checkProject(btn.dataset.regno, { scroll: true });
     });
+    $("#example-chips")?.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-regno]");
+      if (btn) this.checkProject(btn.dataset.regno, { scroll: true });
+    });
+    this.renderExampleChips();
     $("#check-results")?.addEventListener("click", (e) => {
       const regBtn = e.target.closest("[data-regno]");
       if (regBtn) { this.checkProject(regBtn.dataset.regno, { scroll: true }); return; }
@@ -149,7 +156,7 @@ export class ReraPage {
         return;
       }
       const range = (r) => (r.min === r.max ? formatINR(r.min) : `${formatINR(r.min)}–${formatINR(r.max)}`);
-      out.innerHTML = `<p><strong>${g.area} (${g.taluka}):</strong> residential/flats guidance ${range(g.residentialFlatsPerSqft)}/sq ft (${range(g.residentialFlatsPerSqm)}/sqm) across ${g.subZones} sub-zone(s), ASR ${g.meta.year}.</p><p class="muted">${g.disclaimer} Source: ${g.meta.source}.</p>`;
+      out.innerHTML = `<p><strong>${escHtml(g.area)} (${escHtml(g.taluka)}):</strong> residential/flats guidance ${range(g.residentialFlatsPerSqft)}/sq ft (${range(g.residentialFlatsPerSqm)}/sqm) across ${g.subZones} sub-zone(s), ASR ${g.meta.year}.</p><p class="muted">${g.disclaimer} Source: ${escHtml(g.meta.source)}.</p>`;
     });
     $("#trend-btn")?.addEventListener("click", () => {
       const out = $("#trend-result");
@@ -170,14 +177,14 @@ export class ReraPage {
       const counts = Object.entries(profile.byStatus)
         .map(([k, v]) => `${k}: ${v}`)
         .join(" · ");
-      box.innerHTML = `<h4>${profile.promoter} — ${profile.totalProjects} project(s)${profile.totalUnits ? `, ${profile.totalUnits.toLocaleString("en-IN")} units known` : ""}</h4>
+      box.innerHTML = `<h4>${escHtml(profile.promoter)} — ${profile.totalProjects} project(s)${profile.totalUnits ? `, ${profile.totalUnits.toLocaleString("en-IN")} units known` : ""}</h4>
         <p class="muted">${counts}${profile.extendedCount ? ` · marked extended: ${profile.extendedCount}` : ""}. ${profile.coverageNote}</p>
         <p>Delay record: <strong>${profile.delay.extended}</strong> of ${profile.delay.dated} dated project(s) extended (${profile.delay.extendedSharePct ?? "—"}%)${profile.delay.avgMonthsAdded ? `, averaging +${profile.delay.avgMonthsAdded} months` : ""}; overdue now: <strong>${profile.delay.overdue}</strong>. <span class="muted">${profile.delay.definitions}</span></p>
         <ul class="project-results">${profile.projects
           .slice(0, 50)
           .map(
             (pr) =>
-              `<li><button type="button" data-regno="${pr.regNo}" class="project-hit"><strong>${pr.name}</strong><span>${pr.regNo} · ${pr.locality}, ${pr.district} · ${pr.status}</span></button></li>`,
+              `<li><button type="button" data-regno="${escHtml(pr.regNo)}" class="project-hit"><strong>${escHtml(pr.name)}</strong><span>${escHtml(pr.regNo)} · ${escHtml(pr.locality)}, ${escHtml(pr.district)} · ${escHtml(pr.status)}</span></button></li>`,
           )
           .join("")}</ul>
         ${profile.projects.length > 50 ? `<p class="muted">Showing first 50 of ${profile.totalProjects}.</p>` : ""}`;
@@ -192,7 +199,7 @@ export class ReraPage {
       }
       const d = pulse.delay;
       const counts = Object.entries(pulse.byStatus).map(([k, v]) => `${k}: ${v}`).join(" · ");
-      box.innerHTML = `<h4>${pulse.query} — ${pulse.totalProjects} project(s) in snapshot</h4>
+      box.innerHTML = `<h4>${escHtml(pulse.query)} — ${pulse.totalProjects} project(s) in snapshot</h4>
         <p class="muted">${counts}</p>
         <p>Extended (revised after original): <strong>${d.extended}</strong> of ${d.dated} dated (${d.extendedSharePct ?? "—"}%)${d.avgMonthsAdded ? `, averaging +${d.avgMonthsAdded} months (max +${d.maxMonthsAdded})` : ""}. Overdue now: <strong>${d.overdue}</strong>.</p>
         <p class="muted">${d.definitions} ${pulse.coverageNote}</p>`;
@@ -251,6 +258,24 @@ export class ReraPage {
         }
       }
       if (e.target.closest("[data-action='export']")) this.exportReceipts();
+      if (e.target.closest("#receipt-verify-btn")) {
+        const box = this.doc.querySelector("#receipt-verify-input");
+        const line = this.doc.querySelector("#receipt-paste-status");
+        if (!line) return;
+        let parsed;
+        try {
+          parsed = JSON.parse(box?.value ?? "");
+        } catch {
+          line.textContent = "Could not parse receipt JSON — paste the exact exported JSON.";
+          return;
+        }
+        const list = Array.isArray(parsed) ? parsed : [parsed];
+        const v = await verifyChain(list);
+        line.textContent =
+          v.ok && v.checked > 0
+            ? `Chain verified: ${v.checked} receipt(s), no tampering detected.`
+            : `Chain problem: ${v.problems.join("; ") || "no receipts found in the pasted JSON"}`;
+      }
     });
     this.fillCompareSelects();
     this.fillTrendCities();
@@ -277,6 +302,7 @@ export class ReraPage {
       this.fillCompareSelects();
       const q = this.doc.querySelector("#project-search")?.value ?? "";
       this.renderSearch(q);
+      this.renderExampleChips();
       tryDeep();
     });
     return this;
@@ -569,7 +595,7 @@ export class ReraPage {
     const xo = x(t.original);
     const xr = x(t.revised);
     const xt = x(t.today);
-    return `<figure class="timeline"><svg viewBox="0 0 600 104" role="img" aria-label="${label}" width="100%">
+    return `<figure class="timeline"><svg viewBox="0 0 600 104" role="img" aria-label="${escHtml(label)}" width="100%">
       <line x1="40" y1="44" x2="560" y2="44" stroke="#0e4f4a" stroke-width="3"/>
       <line x1="${xo}" y1="44" x2="${xr}" y2="44" stroke="#f5c044" stroke-width="7"/>
       <circle cx="${xo}" cy="44" r="6" fill="#0e4f4a"/>
@@ -582,6 +608,18 @@ export class ReraPage {
   }
 
   // ---- rendering ----
+  renderExampleChips() {
+    const box = this.doc.querySelector("#example-chips");
+    if (!box) return;
+    const dict = STRINGS[storedLang()] ?? STRINGS.en;
+    box.innerHTML = findExampleProjects(this.allProjects(), todayISO())
+      .map(
+        (p) =>
+          `<button type="button" data-regno="${escHtml(p.regNo)}" data-i18n="chip.${p.id}">${escHtml(dict[`chip.${p.id}`] ?? p.id)}</button>`,
+      )
+      .join("");
+  }
+
   renderSearch(text) {
     const box = this.doc.querySelector("#project-results");
     if (!box) return;
@@ -592,9 +630,9 @@ export class ReraPage {
     const shown = hits.slice(0, LIMIT);
     box.replaceChildren(
       ...shown.map((p) =>
-        el(`<li><button type="button" data-regno="${p.regNo}" class="project-hit">
-          <strong>${p.name}</strong>
-          <span>${p.regNo} · ${p.locality}, ${p.district} · ${p.status ?? "status unknown"}${p.demo ? " · DEMO record" : ""}${p.expanded ? " · snapshot" : ""}</span>
+        el(`<li><button type="button" data-regno="${escHtml(p.regNo)}" class="project-hit">
+          <strong>${escHtml(p.name)}</strong>
+          <span>${escHtml(p.regNo)} · ${escHtml(p.locality)}, ${escHtml(p.district)} · ${escHtml(p.status ?? "status unknown")}${p.demo ? " · DEMO record" : ""}${p.expanded ? " · snapshot" : ""}</span>
         </button></li>`),
       ),
     );
@@ -611,16 +649,16 @@ export class ReraPage {
     const rows = findings.length
       ? findings
           .map(
-            (f) => `<tr><td>${f.title}</td><td>${Object.entries(f.evidence)
-              .map(([k, v]) => `${k}: <strong>${fmtVal(v)}</strong>`)
-              .join("<br>")}</td><td>${f.source}</td></tr>`,
+            (f) => `<tr><td>${escHtml(f.title)}</td><td>${Object.entries(f.evidence)
+              .map(([k, v]) => `${escHtml(k)}: <strong>${escHtml(fmtVal(v))}</strong>`)
+              .join("<br>")}</td><td>${escHtml(f.source)}</td></tr>`,
           )
           .join("")
       : `<tr><td colspan="3">No findings: on the record provided, the completion date was not extended, is not past, and no penalty or status note applies. Absence of a finding is not a promise about the project.</td></tr>`;
     box.innerHTML = `
-      <h3>${p.name} <span class="muted">(${p.regNo})</span></h3>
-      <p class="muted">${p.locality}, ${p.district} · Promoter: ${p.promoter ?? "not on record provided"} ·
-        Registered ${fmtDate(p.registeredOn)} · Status: ${p.status ?? "unknown"} ·
+      <h3>${escHtml(p.name)} <span class="muted">(${escHtml(p.regNo)})</span></h3>
+      <p class="muted">${escHtml(p.locality)}, ${escHtml(p.district)} · Promoter: ${escHtml(p.promoter ?? "not on record provided")} ·
+        Registered ${fmtDate(p.registeredOn)} · Status: ${escHtml(p.status ?? "unknown")} ·
         Completion: ${fmtDate(p.completionOriginal)} → ${fmtDate(p.completionRevised)} ·
         Land: ${p.landAreaSqm ?? "—"} sq m ${p.demo ? "· <strong>DEMO record</strong>" : ""}</p>
       ${this.diffBlock()}
@@ -647,9 +685,8 @@ export class ReraPage {
   fillTrendCities() {
     const sel = this.doc.querySelector("#trend-city");
     if (!sel) return;
-    const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     const cities = Object.keys(RESIDEX_SERIES).sort();
-    sel.innerHTML = cities.map((c) => `<option value="${esc(c)}"${c === "Pune" ? " selected" : ""}>${esc(c)}</option>`).join("");
+    sel.innerHTML = cities.map((c) => `<option value="${escHtml(c)}"${c === "Pune" ? " selected" : ""}>${escHtml(c)}</option>`).join("");
   }
 
   fillCompareSelects() {
@@ -657,14 +694,13 @@ export class ReraPage {
     // explodes accessibility-tree snapshots. Built-ins + visitor projects
     // always included; snapshot rows beyond the cap stay reachable via
     // search and deep links (compare renders from registration numbers).
-    const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     const all = this.allProjects();
     const capped = [
       ...all.slice(0, 205),
       ...this.userProjects.filter((u) => !all.slice(0, 205).some((p) => p.regNo === u.regNo)),
     ];
     const html = capped
-      .map((p) => `<option value="${esc(p.regNo)}">${esc(p.name)} (${esc(p.regNo)})</option>`)
+      .map((p) => `<option value="${escHtml(p.regNo)}">${escHtml(p.name)} (${escHtml(p.regNo)})</option>`)
       .join("");
     for (const id of ["#compare-a", "#compare-b"]) {
       const sel = this.doc.querySelector(id);
@@ -683,10 +719,10 @@ export class ReraPage {
     if (!box || !a || !b) return;
     const rows = compareProjects(a, b)
       .map(
-        (r) => `<tr${r.differs ? ' class="differs"' : ""}><th>${r.label}</th><td>${fmtVal(r.a)}</td><td>${fmtVal(r.b)}</td></tr>`,
+        (r) => `<tr${r.differs ? ' class="differs"' : ""}><th>${escHtml(r.label)}</th><td>${escHtml(fmtVal(r.a))}</td><td>${escHtml(fmtVal(r.b))}</td></tr>`,
       )
       .join("");
-    box.innerHTML = `<table><thead><tr><th></th><th>${a.name}</th><th>${b.name}</th></tr></thead><tbody>${rows}</tbody></table>
+    box.innerHTML = `<table><thead><tr><th></th><th>${escHtml(a.name)}</th><th>${escHtml(b.name)}</th></tr></thead><tbody>${rows}</tbody></table>
       <p class="muted">Different values are highlighted. Comparison shows registry facts side by side — it does not rank or recommend.</p>`;
     if (opts.scroll) box.scrollIntoView({ block: "start" });
   }
@@ -718,7 +754,7 @@ export class ReraPage {
     const g = guidanceForProject(p);
     if (!g) return "";
     const range = (r) => (r.min === r.max ? formatINR(r.min) : `${formatINR(r.min)}–${formatINR(r.max)}`);
-    return `<p class="trust"><strong>Official guidance value (ASR ${g.meta.year}) for ${g.area}:</strong> residential/flats ${range(g.residentialFlatsPerSqft)}/sq ft (${range(g.residentialFlatsPerSqm)}/sqm) across ${g.subZones} sub-zone(s). Government stamp-duty guidance — not a market price. <span class="muted">Source: ${g.meta.source}.</span></p>`;
+    return `<p class="trust"><strong>Official guidance value (ASR ${g.meta.year}) for ${escHtml(g.area)}:</strong> residential/flats ${range(g.residentialFlatsPerSqft)}/sq ft (${range(g.residentialFlatsPerSqm)}/sqm) across ${g.subZones} sub-zone(s). Government stamp-duty guidance — not a market price. <span class="muted">Source: ${escHtml(g.meta.source)}.</span></p>`;
   }
 
   similarBlock(p) {
@@ -729,7 +765,7 @@ export class ReraPage {
       <ul class="project-results">${sims
         .map(
           (s) =>
-            `<li><button type="button" data-regno="${s.regNo}" class="project-hit"><strong>${s.name}</strong><span>${s.regNo} · ${s.locality}, ${s.district} · completion ${s.completionRevised} (${s.monthsFromTarget >= 0 ? "+" : ""}${s.monthsFromTarget} mo)${s.units ? ` · ${s.units} units` : ""}</span></button></li>`,
+            `<li><button type="button" data-regno="${escHtml(s.regNo)}" class="project-hit"><strong>${escHtml(s.name)}</strong><span>${escHtml(s.regNo)} · ${escHtml(s.locality)}, ${escHtml(s.district)} · completion ${escHtml(s.completionRevised)} (${s.monthsFromTarget >= 0 ? "+" : ""}${s.monthsFromTarget} mo)${s.units ? ` · ${s.units} units` : ""}</span></button></li>`,
         )
         .join("")}</ul></div>`;
   }
@@ -739,7 +775,7 @@ export class ReraPage {
     if (!box) return;
     const draft = buildComplaintDraft(p, findings, todayISO());
     box.innerHTML = `<label for="complaint-text">Your draft (edit the [bracketed] placeholders)</label>
-      <textarea id="complaint-text" rows="14">${draft.replace(/</g, "&lt;")}</textarea>
+      <textarea id="complaint-text" rows="14">${escHtml(draft)}</textarea>
       <p class="actions"><button type="button" data-action="copy-complaint">Copy complaint draft</button>
       <button type="button" data-action="print-page">Print this report</button></p>
       <p id="complaint-status" role="status"></p>`;
@@ -751,7 +787,7 @@ export class ReraPage {
     const qs = this.questions[regNo] ?? [];
     box.innerHTML = `
       <p class="muted">Built by code from the findings for ${regNo}. Edit freely — saved only in this tab.</p>
-      ${qs.map((q, i) => `<label class="q-row">Q${i + 1}<textarea rows="2" data-q="${i}">${q.text.replace(/</g, "&lt;")}</textarea></label>`).join("")}
+      ${qs.map((q, i) => `<label class="q-row">Q${i + 1}<textarea rows="2" data-q="${i}">${escHtml(q.text)}</textarea></label>`).join("")}
       <p><button type="button" data-action="save-questions">Save questions</button></p>`;
   }
 
@@ -772,7 +808,7 @@ export class ReraPage {
     box.innerHTML = this.receipts
       .map(
         (r, i) =>
-          `<li><strong>Receipt ${i + 1}</strong> — ${r.payload.name} (${r.payload.regNo}), checked ${r.payload.checkedOn}, ${r.payload.findings.length} finding(s)<br><span class="hash">SHA-256 ${r.hash.slice(0, 16)}…</span></li>`,
+          `<li><strong>Receipt ${i + 1}</strong> — ${escHtml(r.payload.name)} (${escHtml(r.payload.regNo)}), checked ${escHtml(r.payload.checkedOn)}, ${r.payload.findings.length} finding(s)<br><span class="hash">SHA-256 ${r.hash.slice(0, 16)}…</span></li>`,
       )
       .join("");
   }

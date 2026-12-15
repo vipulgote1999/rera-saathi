@@ -6,7 +6,7 @@ import {
   regNoFromSearch,
   parseRegistryText,
 } from "../js/check-engine.js";
-import { findProject } from "../js/registry-data.js";
+import { findProject, escHtml } from "../js/registry-data.js";
 
 const kk = findProject("P52100080148");
 
@@ -62,6 +62,19 @@ Registration Number : P52100080148 Project Status Active`;
   assert.equal(parseRegistryText(withOrg).promoter, "Vrunda Skyscrapers");
   const without = `Registration Number : P52100080148 Project Status Active`;
   assert.equal(parseRegistryText(without).promoter, null);
+});
+
+test("escHtml neutralises registry strings interpolated into innerHTML", () => {
+  const hostile = '<img src=x onerror="a">&';
+  const escaped = escHtml(hostile);
+  assert.equal(escaped, "&lt;img src=x onerror=&quot;a&quot;&gt;&amp;");
+  assert.ok(!/[<>]/.test(escaped), "no raw angle brackets survive");
+  assert.ok(!escaped.includes('"'), "no raw double quote survives");
+  // Round-trip: plain registry text is unchanged.
+  assert.equal(escHtml("K K Tathastu — Borhadewadi, Moshi"), "K K Tathastu — Borhadewadi, Moshi");
+  assert.equal(escHtml(null), "");
+  assert.equal(escHtml(undefined), "");
+  assert.equal(escHtml(412105), "412105");
 });
 
 test("regNoFromSearch parses project and compare params, rejects garbage", () => {
