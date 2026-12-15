@@ -2,6 +2,12 @@
   "protocol": "nsdeploy-agent-mcp/v1",
   "network": "rera_saathi",
   "front_man": "rera_saathi_assistant",
-  "available": false,
-  "reason": "This is a static bundle; a public MCP facade requires an application host."
+  "available": true,
+  "endpoint": "https://open-agentic-web-rera.vercel.app/mcp",
+  "tools": [
+    "search_projects",
+    "check_project",
+    "get_clause_library",
+    "explain_clause"
+  ]
 }

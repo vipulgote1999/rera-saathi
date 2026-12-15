@@ -120,7 +120,8 @@ How to work:
                 "website_get_question_list",
                 "rera_sahayak",
                 "https://vipulgote1999.github.io/rera-saathi/peer/clause_desk",
-                "http://127.0.0.1:8081/clause_desk"
+                "http://127.0.0.1:8081/clause_desk",
+                {"url": "https://open-agentic-web-rera.vercel.app/mcp", "tools": ["search_projects", "check_project", "explain_clause"]}
             ]
         },
         {
