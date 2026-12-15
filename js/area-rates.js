@@ -6,6 +6,11 @@ import { ASR_AREAS, ASR_META } from "./asr-data.js";
 
 const SQM_PER_SQFT = 10.7639;
 
+// Real zone guidance runs in the tens of thousands of Rs/sq m. The eASR grid
+// also ships a demo row (open land 3, flats 4, shops 6); anything under this
+// floor is the portal sample row or an unparsed cell, never guidance.
+const MIN_PLAUSIBLE_FLATS_PER_SQM = 1000;
+
 /** Convert a Rs-per-sq-metre guidance rate to Rs per sq ft (rounded). */
 export function perSqmToPerSqft(perSqm) {
   if (typeof perSqm !== "number" || !Number.isFinite(perSqm)) return null;
@@ -36,19 +41,23 @@ export function guidanceForArea(query) {
   // Prefer an exact area-name match when several areas match a taluka query.
   const exact = matches.find((a) => a.area.toLowerCase() === String(query).trim().toLowerCase());
   const area = exact ?? matches[0];
-  const flatRates = area.rows
-    .map((r) => r.residentialFlatsPerSqm)
-    .filter((v) => typeof v === "number");
-  if (flatRates.length === 0) return null;
+  const rows = area.rows.filter(
+    (r) =>
+      typeof r.residentialFlatsPerSqm === "number" &&
+      Number.isFinite(r.residentialFlatsPerSqm) &&
+      r.residentialFlatsPerSqm >= MIN_PLAUSIBLE_FLATS_PER_SQM,
+  );
+  if (rows.length === 0) return null;
+  const flatRates = rows.map((r) => r.residentialFlatsPerSqm);
   const minSqm = Math.min(...flatRates);
   const maxSqm = Math.max(...flatRates);
   return {
     area: area.area,
     taluka: area.taluka,
-    subZones: area.rows.length,
+    subZones: rows.length,
     residentialFlatsPerSqm: { min: minSqm, max: maxSqm },
     residentialFlatsPerSqft: { min: perSqmToPerSqft(minSqm), max: perSqmToPerSqft(maxSqm) },
-    rows: area.rows,
+    rows,
     meta: ASR_META,
     disclaimer:
       "Official ASR guidance value (Ready Reckoner) for stamp duty — not a market price. Verify on the eASR portal before relying on it.",
