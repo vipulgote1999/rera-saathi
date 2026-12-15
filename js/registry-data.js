@@ -11,7 +11,7 @@
 
 export const SNAPSHOT_NOTE =
   "Snapshot of public MahaRERA registration pages. Demo rows are labelled. " +
-  "Expanded Pune-district snapshot: AskRera MahaRERA registered-projects dataset (CC BY 4.0), as of 2026-12-11 — see footer credit. " +
+  "Expanded snapshot (Pune, Thane, Mumbai Suburban, Raigarh, Nashik): AskRera MahaRERA registered-projects dataset (CC BY 4.0), as of 2026-12-11 — see footer credit. " +
   "Always verify on maharera.maha.gov.in before you book.";
 
 export const PROJECTS = [
