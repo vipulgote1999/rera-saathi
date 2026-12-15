@@ -71,8 +71,12 @@ docker run --rm -p 8787:8787 rera-saathi-mcp
    and `deployment.public_mcp_facade: true` in `agent-manifest.json`, rebuild with
    `tools/build_network.mjs`, re-run `--check`, redeploy the site.
 
-Until a hosted endpoint verifiably answers, `agent-mcp.json` honestly stays
-`available: false`.
+Status: **hosted and verified live** at `https://open-agentic-web-rera.vercel.app/mcp`
+(deployed 2026-12-15; tools/list, Wakad search → 19, and KK check_project all answer
+publicly on the stable production alias — the hashed deployment URL stays behind
+Vercel Authentication by default, so clients must use the stable alias).
+`agent-mcp.json` and `agent-manifest.json` were flipped to `available: true` only
+after those curls passed, and the front agent's network gained the MCP descriptor.
 
 ## Webhooks (outbound, opt-in)
 
