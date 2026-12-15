@@ -258,6 +258,24 @@ export class ReraPage {
         }
       }
       if (e.target.closest("[data-action='export']")) this.exportReceipts();
+      if (e.target.closest("#receipt-verify-btn")) {
+        const box = this.doc.querySelector("#receipt-verify-input");
+        const line = this.doc.querySelector("#receipt-paste-status");
+        if (!line) return;
+        let parsed;
+        try {
+          parsed = JSON.parse(box?.value ?? "");
+        } catch {
+          line.textContent = "Could not parse receipt JSON — paste the exact exported JSON.";
+          return;
+        }
+        const list = Array.isArray(parsed) ? parsed : [parsed];
+        const v = await verifyChain(list);
+        line.textContent =
+          v.ok && v.checked > 0
+            ? `Chain verified: ${v.checked} receipt(s), no tampering detected.`
+            : `Chain problem: ${v.problems.join("; ") || "no receipts found in the pasted JSON"}`;
+      }
     });
     this.fillCompareSelects();
     this.fillTrendCities();
