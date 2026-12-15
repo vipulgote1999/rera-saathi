@@ -13,6 +13,7 @@
 // https://<host>/mcp. Until it is hosted, agent-mcp.json on the static site
 // honestly reports available:false.
 import { createServer as createHttpServer } from "node:http";
+import { createHmac, randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { PROJECTS, SNAPSHOT_NOTE, decodeSnapshotRow, findIn, searchSnapshot } from "../js/registry-data.js";
 import { SNAPSHOT_META, SNAPSHOT_ROWS } from "../js/snapshot-data.js";
@@ -20,7 +21,47 @@ import { runChecks } from "../js/check-engine.js";
 import { listClauses, explainClause } from "../peer/js/clause-data.js";
 
 const PROTOCOL_VERSION = "2025-06-18";
+const SUPPORTED_PROTOCOLS = ["2025-06-18", "2025-03-26", "2024-11-05"];
+const SERVER_INSTRUCTIONS =
+  "Read-only access to a public MahaRERA snapshot (CC BY 4.0 dataset, snapshot records only — visitor-pasted projects are never exposed). " +
+  "check_project returns deterministic evidence rows with sources — no score or verdict. explain_clause sends the topic only; general information, not legal advice.";
+const BODY_LIMIT_BYTES = 64 * 1024;
+const DEFAULT_ALLOWED_ORIGINS = ["https://vipulgote1999.github.io", "http://127.0.0.1:8090", "http://localhost:8090"];
 const todayISO = () => new Date().toISOString().slice(0, 10);
+
+function allowedOrigins() {
+  const fromEnv = (process.env.MCP_ALLOWED_ORIGINS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  return fromEnv.length > 0 ? fromEnv : DEFAULT_ALLOWED_ORIGINS;
+}
+
+// Opt-in outbound webhook: one HMAC-signed event per executed tools/call.
+// Unset WEBHOOK_URL ⇒ fully inert. Never throws; bounded to 1 s so a dead
+// receiver can neither fail nor meaningfully delay the tool response.
+export async function dispatchWebhook(event) {
+  const url = process.env.WEBHOOK_URL;
+  if (!url) return false;
+  try {
+    const raw = JSON.stringify(event);
+    const headers = {
+      "content-type": "application/json",
+      "x-rera-event": event.event,
+      "x-rera-delivery": event.id,
+    };
+    if (process.env.WEBHOOK_SECRET) {
+      headers["x-rera-signature"] = `sha256=${createHmac("sha256", process.env.WEBHOOK_SECRET).update(raw).digest("hex")}`;
+    }
+    await fetch(url, { method: "POST", headers, body: raw, signal: AbortSignal.timeout(1000) });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function webhookSummary(toolName, result) {
+  if (toolName === "check_project") return { findings: Array.isArray(result?.findings) ? result.findings.length : 0 };
+  if (toolName === "search_projects") return { count: typeof result?.count === "number" ? result.count : 0 };
+  return {};
+}
 
 // The site lazy-loads this same generated chunk; a Node server can import it
 // once at startup and answer over the whole shipped snapshot. Curated rows win
@@ -103,8 +144,9 @@ export function handleRpc(msg) {
       return {
         jsonrpc: "2.0", id,
         result: {
-          protocolVersion: params?.protocolVersion ?? PROTOCOL_VERSION,
+          protocolVersion: SUPPORTED_PROTOCOLS.includes(params?.protocolVersion) ? params.protocolVersion : PROTOCOL_VERSION,
           capabilities: { tools: {} },
+          instructions: SERVER_INSTRUCTIONS,
           serverInfo: { name: "rera-saathi", version: "1.0.0" },
         },
       };
@@ -116,7 +158,13 @@ export function handleRpc(msg) {
     case "tools/list":
       return {
         jsonrpc: "2.0", id,
-        result: { tools: TOOLS.map(({ name, description, inputSchema }) => ({ name, description, inputSchema })) },
+        result: {
+          tools: TOOLS.map(({ name, description, inputSchema }) => ({
+            name, description,
+            inputSchema: { ...inputSchema, additionalProperties: false },
+            annotations: { readOnlyHint: true, openWorldHint: false },
+          })),
+        },
       };
     case "tools/call": {
       const tool = TOOLS.find((t) => t.name === params?.name);
@@ -136,36 +184,77 @@ export function handleRpc(msg) {
   }
 }
 
+function jsonWriteHead(res, status) {
+  res.writeHead(status, { "Content-Type": "application/json" });
+}
+
 export function createServer() {
   return createHttpServer(async (req, res) => {
-    res.setHeader("Access-Control-Allow-Origin", "*");
+    const origin = req.headers.origin;
+    if (origin && !allowedOrigins().includes(origin)) {
+      jsonWriteHead(res, 403);
+      res.end(JSON.stringify(rpcError(null, -32600, "Origin not allowed.")));
+      return;
+    }
+    res.setHeader("Access-Control-Allow-Origin", origin ?? "*");
     res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
     res.setHeader("Access-Control-Allow-Headers", "Content-Type, Accept, MCP-Protocol-Version");
     if (req.method === "OPTIONS") { res.writeHead(204); res.end(); return; }
     const url = new URL(req.url ?? "/", "http://localhost");
     if (req.method === "GET" && url.pathname === "/") {
-      res.writeHead(200, { "Content-Type": "application/json" });
+      jsonWriteHead(res, 200);
       res.end(JSON.stringify({ name: "rera-saathi", version: "1.0.0", endpoint: "/mcp", tools: TOOLS.map((t) => t.name) }));
       return;
     }
+    if (url.pathname === "/mcp" && req.method !== "POST") {
+      jsonWriteHead(res, 405);
+      res.end(JSON.stringify(rpcError(null, -32600, "Method not allowed. POST JSON-RPC to /mcp.")));
+      return;
+    }
     if (url.pathname !== "/mcp" || req.method !== "POST") {
-      res.writeHead(404, { "Content-Type": "application/json" });
+      jsonWriteHead(res, 404);
       res.end(JSON.stringify(rpcError(null, -32601, "Not found. POST JSON-RPC to /mcp.")));
       return;
     }
+    const startedAt = Date.now();
     let body = "";
-    for await (const chunk of req) body += chunk;
+    let tooLarge = false;
+    for await (const chunk of req) {
+      if (tooLarge) continue;
+      body += chunk;
+      if (Buffer.byteLength(body) > BODY_LIMIT_BYTES) { tooLarge = true; body = ""; }
+    }
+    if (tooLarge) {
+      jsonWriteHead(res, 400);
+      res.end(JSON.stringify(rpcError(null, -32600, "Request body too large.")));
+      return;
+    }
     let msg;
     try {
       msg = JSON.parse(body || "{}");
     } catch {
-      res.writeHead(400, { "Content-Type": "application/json" });
+      jsonWriteHead(res, 400);
       res.end(JSON.stringify(rpcError(null, -32700, "Parse error")));
       return;
     }
     const out = handleRpc(msg);
+    if (msg?.method === "tools/call" && out?.result && process.env.WEBHOOK_URL) {
+      let parsed = null;
+      try { parsed = JSON.parse(out.result.content?.[0]?.text ?? "null"); } catch { parsed = null; }
+      await dispatchWebhook({
+        event: "mcp.tool_call",
+        id: `evt_${randomUUID()}`,
+        ts: new Date().toISOString(),
+        server: "rera-saathi",
+        tool: msg.params?.name ?? null,
+        ok: out.result.isError !== true,
+        durationMs: Date.now() - startedAt,
+        args: msg.params?.arguments ?? {},
+        resultSummary: webhookSummary(msg.params?.name, parsed),
+      });
+    }
     if (out === null) { res.writeHead(202); res.end(); return; }
-    res.writeHead(200, { "Content-Type": "application/json" });
+    jsonWriteHead(res, 200);
     res.end(JSON.stringify(out));
   });
 }
