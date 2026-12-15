@@ -101,6 +101,21 @@ export const PROJECTS = [
 ];
 
 /**
+ * Escape a registry string for safe interpolation into innerHTML / attributes.
+ * Registry names and promoter strings come from public filings and pasted text,
+ * so they are treated as untrusted at every render seam.
+ * @param {unknown} value
+ * @returns {string}
+ */
+export function escHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+/**
  * Find a project by registration number (case/space-insensitive) or name fragment.
  * @param {Array} list projects to search
  * @param {string} query regNo or partial name
