@@ -29,3 +29,7 @@ jobs:
           done
           node tools/audit-agentic-site.mjs http://127.0.0.1:8090/
           node tools/audit-agentic-site.mjs http://127.0.0.1:8081/
+      - name: Mock-chat E2E harness (headless Chrome)
+        env:
+          CHROME_BIN: /usr/bin/google-chrome
+        run: node tests/e2e-mock-chat.mjs

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cleartext is scoped to the debug emulator host (10.0.2.2 serves the
+     local dev site in debug builds). The release build loads the HTTPS
+     Pages URL only; every other cleartext request is denied. -->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">10.0.2.2</domain>
+    </domain-config>
+    <base-config cleartextTrafficPermitted="false" />
+</network-security-config>

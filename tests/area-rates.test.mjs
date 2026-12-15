@@ -48,6 +48,29 @@ test("guidanceForArea returns per-sqft range and disclaimer", () => {
   assert.equal(guidanceForArea("nowherexyz"), null);
 });
 
+test("guidance excludes the eASR sample row for every shipped area", () => {
+  // The portal's grid ships a demo row (rates 3-7). Rendered as guidance it
+  // shows up as "Rs 0 / sq ft", so ranges and rows must drop implausible rates.
+  for (const name of ["Baner", "Kharadi", "Wakad"]) {
+    const g = guidanceForArea(name);
+    assert.ok(g, name);
+    assert.ok(g.residentialFlatsPerSqft.min > 0, `${name}: min per sqft > 0`);
+    assert.ok(g.residentialFlatsPerSqm.min >= 1000, `${name}: min per sqm >= 1000`);
+  }
+  for (const area of ASR_AREAS) {
+    const g = guidanceForArea(area.area);
+    if (!g) continue;
+    assert.ok(g.residentialFlatsPerSqm.min >= 1000, `${area.area}: min per sqm >= 1000`);
+    assert.equal(g.subZones, g.rows.length, `${area.area}: subZones counts sane rows`);
+    for (const r of g.rows) {
+      assert.ok(
+        typeof r.residentialFlatsPerSqm === "number" && r.residentialFlatsPerSqm >= 1000,
+        `${area.area}: junk row returned (${r.subdivision})`,
+      );
+    }
+  }
+});
+
 test("guidanceForProject matches KK Tathastu to Borhadewadi/Moshi locality", () => {
   const kkLike = { name: "K K Tathastu", locality: "Borhadewadi, Moshi", taluka: "Haveli" };
   const g = guidanceForProject(kkLike);

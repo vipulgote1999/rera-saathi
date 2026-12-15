@@ -42,6 +42,11 @@ TARGETS = [
     ("Wakad", "मुळशी", "वाकड"),
 ]
 
+# The portal grid ships a demo row (open land 3, flats 4, shops 6) and a few
+# rows with no flat rate at all. Real zone guidance is tens of thousands of
+# Rs/sq m, so anything under this floor must never reach js/asr-data.js.
+MIN_PLAUSIBLE_FLATS_PER_SQM = 1000
+
 
 def fetch(url, data=None):
     r = urllib.request.Request(
@@ -177,11 +182,15 @@ def parse_rates(html):
         sub = row[col["subdivision"]]
         if not sub or sub == "SurveyNo":
             continue
+        flats = num(row[col["residentialFlats"]]) if "residentialFlats" in col else None
+        # Sample/demo rows and missing flat rates are not guidance.
+        if flats is None or flats < MIN_PLAUSIBLE_FLATS_PER_SQM:
+            continue
         rows.append(
             {
                 "subdivision": sub[:160],
                 "openLandPerSqm": num(row[col["openLand"]]) if "openLand" in col else None,
-                "residentialFlatsPerSqm": num(row[col["residentialFlats"]]) if "residentialFlats" in col else None,
+                "residentialFlatsPerSqm": flats,
                 "officePerSqm": num(row[col["office"]]) if "office" in col else None,
                 "shopsPerSqm": num(row[col["shops"]]) if "shops" in col else None,
                 "industrialPerSqm": num(row[col["industrial"]]) if "industrial" in col else None,
