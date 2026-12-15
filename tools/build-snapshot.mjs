@@ -101,19 +101,41 @@ export function selectRows(objects, districts, excludeRegNos = new Set()) {
 }
 
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+
+/** Parse CLI args: `<csvPath> [--districts <list>|--districts=<list>] [--out <path>]`. */
+export function parseBuildArgs(argv) {
+  let csvPath = null;
+  let districtsRaw = "Pune";
+  let out = "js/snapshot-data.js";
+  const args = [...argv];
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    const isFlag = a.startsWith("--");
+    if (isFlag && (a === "--districts" || a === "--out")) {
+      const value = args[i + 1];
+      const hasValue = value !== undefined && !value.startsWith("--");
+      if (a === "--districts") { if (hasValue) { districtsRaw = value; i++; } }
+      else if (hasValue) { out = value; i++; }
+      continue;
+    }
+    if (a.startsWith("--districts=")) { districtsRaw = a.slice("--districts=".length); continue; }
+    if (a.startsWith("--out=")) { out = a.slice("--out=".length); continue; }
+    if (isFlag) continue;
+    if (csvPath === null) csvPath = a;
+  }
+  return {
+    csvPath,
+    districts: districtsRaw.split(",").map((d) => d.trim()).filter(Boolean),
+    out,
+  };
+}
+
 if (isMain) {
-  const args = process.argv.slice(2);
-  const csvPath = args.find((a) => !a.startsWith("--"));
+  const { csvPath, districts, out: outPath } = parseBuildArgs(process.argv.slice(2));
   if (!csvPath) {
     console.error("Usage: node tools/build-snapshot.mjs <csvPath> [--districts Pune,Thane] [--out js/snapshot-data.js]");
     process.exit(2);
   }
-  const opt = (name, fallback) => {
-    const hit = args.find((a) => a.startsWith(`--${name}=`));
-    return hit ? hit.split("=").slice(1).join("=") : fallback;
-  };
-  const districts = opt("districts", "Pune").split(",").map((d) => d.trim()).filter(Boolean);
-  const outPath = opt("out", "js/snapshot-data.js");
 
   const { objects } = parseCsv(readFileSync(csvPath, "utf8"));
   const asOf = objects.find((r) => r.as_of)?.as_of ?? "unknown";
