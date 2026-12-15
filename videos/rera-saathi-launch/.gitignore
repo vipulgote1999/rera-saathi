@@ -1,0 +1,6 @@
+screenshots/
+.hyperframes/
+node_modules/
+renders/*.mp4
+boards/.film.html
+boards/.posed.html
