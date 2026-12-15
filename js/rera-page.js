@@ -10,6 +10,7 @@ import {
   loadSnapshot,
   mergedProjects,
   getSnapshotMeta,
+  findExampleProjects,
   escHtml,
 } from "./registry-data.js";
 import {
@@ -29,7 +30,7 @@ import { emi, formatINR, cityTrend } from "./calculators.js";
 import { RESIDEX_SERIES, RESIDEX_META } from "./residex-data.js";
 import { guidanceForArea, guidanceForProject } from "./area-rates.js";
 import { builderProfile, pricePerSqft, cautionSheet, localityPulse, similarProjects } from "./project-intel.js";
-import { initI18n } from "./i18n.js";
+import { initI18n, STRINGS, storedLang } from "./i18n.js";
 
 const LS_PROJECTS = "reraSaathi.userProjects.v1";
 const LS_QUESTIONS = "reraSaathi.questions.v1";
@@ -91,6 +92,11 @@ export class ReraPage {
       const btn = e.target.closest("[data-regno]");
       if (btn) this.checkProject(btn.dataset.regno, { scroll: true });
     });
+    $("#example-chips")?.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-regno]");
+      if (btn) this.checkProject(btn.dataset.regno, { scroll: true });
+    });
+    this.renderExampleChips();
     $("#check-results")?.addEventListener("click", (e) => {
       const regBtn = e.target.closest("[data-regno]");
       if (regBtn) { this.checkProject(regBtn.dataset.regno, { scroll: true }); return; }
@@ -278,6 +284,7 @@ export class ReraPage {
       this.fillCompareSelects();
       const q = this.doc.querySelector("#project-search")?.value ?? "";
       this.renderSearch(q);
+      this.renderExampleChips();
       tryDeep();
     });
     return this;
@@ -583,6 +590,18 @@ export class ReraPage {
   }
 
   // ---- rendering ----
+  renderExampleChips() {
+    const box = this.doc.querySelector("#example-chips");
+    if (!box) return;
+    const dict = STRINGS[storedLang()] ?? STRINGS.en;
+    box.innerHTML = findExampleProjects(this.allProjects(), todayISO())
+      .map(
+        (p) =>
+          `<button type="button" data-regno="${escHtml(p.regNo)}" data-i18n="chip.${p.id}">${escHtml(dict[`chip.${p.id}`] ?? p.id)}</button>`,
+      )
+      .join("");
+  }
+
   renderSearch(text) {
     const box = this.doc.querySelector("#project-results");
     if (!box) return;
