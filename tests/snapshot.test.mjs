@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseCsv, mapRow, selectRows } from "../tools/build-snapshot.mjs";
+import { statSync } from "node:fs";
+import { parseCsv, mapRow, selectRows, parseBuildArgs } from "../tools/build-snapshot.mjs";
+
 import {
   decodeSnapshotRow,
   loadSnapshot,
@@ -8,6 +10,10 @@ import {
   findIn,
   PROJECTS,
 } from "../js/registry-data.js";
+import { SNAPSHOT_META } from "../js/snapshot-data.js";
+
+const EXPECTED_DISTRICTS = ["Pune", "Thane", "Mumbai Suburban", "Raigarh", "Nashik"];
+
 
 const CSV = [
   "rera_id,project_name,promoter_name,project_type,status,district,taluka,pincode,registration_date,original_completion,proposed_completion,total_units,as_of",
@@ -40,6 +46,23 @@ test("selectRows filters district and excludes curated regNos", () => {
   assert.equal(skippedExcluded, 1);
 });
 
+test("parseBuildArgs accepts both --districts <list> and --districts=<list>", () => {
+  const space = parseBuildArgs(["/tmp/x.csv", "--districts", "Pune,Thane", "--out", "/tmp/out.js"]);
+  assert.equal(space.csvPath, "/tmp/x.csv");
+  assert.deepEqual(space.districts, ["Pune", "Thane"]);
+  assert.equal(space.out, "/tmp/out.js");
+
+  const equals = parseBuildArgs(["--districts=Pune,Thane", "/tmp/y.csv"]);
+  assert.equal(equals.csvPath, "/tmp/y.csv");
+  assert.deepEqual(equals.districts, ["Pune", "Thane"]);
+  assert.equal(equals.out, "js/snapshot-data.js");
+
+  // A flag with no value keeps its default and does not eat the CSV path.
+  const noValue = parseBuildArgs(["/tmp/z.csv", "--out"]);
+  assert.equal(noValue.csvPath, "/tmp/z.csv");
+  assert.equal(noValue.out, "js/snapshot-data.js");
+});
+
 test("decodeSnapshotRow maps status codes to display labels", () => {
   const rec = decodeSnapshotRow(
     ["P52100000168", "DWARKA", "Some Builders", 1, "Pune", "Haveli", "2019-12-31", "2019-12-31", "2027-12-31", "Residential", 120],
@@ -56,6 +79,7 @@ test("decodeSnapshotRow maps status codes to display labels", () => {
 test("generated snapshot loads and merges behind built-ins", async () => {
   const records = await loadSnapshot();
   assert.ok(records.length > 10000, `snapshot rows: ${records.length}`);
+  assert.equal(records.length, SNAPSHOT_META.count);
   const merged = mergedProjects();
   // KK curated record wins and appears exactly once.
   const kk = merged.filter((p) => p.regNo === "P52100080148");
@@ -67,3 +91,29 @@ test("generated snapshot loads and merges behind built-ins", async () => {
   assert.equal(dwarka.status, "Active");
   assert.equal(merged.length, PROJECTS.length + records.length);
 });
+
+test("snapshot meta pins the widened district set and the lazy-chunk budget", async () => {
+  const records = await loadSnapshot();
+  assert.deepEqual(SNAPSHOT_META.districts, EXPECTED_DISTRICTS);
+  assert.equal(SNAPSHOT_META.count, records.length);
+  assert.ok(records.length > 12963, `wider than the Pune-only chunk: ${records.length}`);
+  const present = new Set(records.map((r) => r.district));
+  for (const d of EXPECTED_DISTRICTS) assert.ok(present.has(d), `district present: ${d}`);
+  assert.ok(!present.has("Nagpur"), "next district by count stays out to respect the budget");
+  const bytes = statSync(new URL("../js/snapshot-data.js", import.meta.url)).size;
+  assert.ok(bytes <= 6_000_000, `lazy chunk bytes: ${bytes}`);
+});
+
+test("snapshot-only rows from widened districts resolve; KK still supersedes", async () => {
+  const merged = mergedProjects();
+  await loadSnapshot();
+  const thane = findIn(mergedProjects(), "P51700000001"); // Mayfair Vishwaraja, Thane — not curated
+  assert.ok(thane, "Thane snapshot record found");
+  assert.equal(thane.district, "Thane");
+  assert.equal(thane.expanded, true);
+  assert.deepEqual(
+    merged.filter((p) => p.regNo === "P52100080148").map((p) => p.landAreaSqm),
+    [25412],
+  );
+});
+
