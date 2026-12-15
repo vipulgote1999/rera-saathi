@@ -413,7 +413,7 @@ export class ReraPage {
         reason: `No snapshot record matches promoter "${promoterQuery}". The expanded snapshot covers Pune district; pasted projects are included when added.`,
       };
     }
-    return { ok: true, coverageNote: "Pune-district snapshot plus built-in and visitor-added records; other districts are not in this snapshot.", ...profile };
+    return { ok: true, coverageNote: "Shipped snapshot (Pune, Thane, Mumbai Suburban, Raigarh, Nashik) plus built-in and visitor-added records.", ...profile };
   }
 
   getProjectInternals(regNo) {
