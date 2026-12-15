@@ -29,7 +29,7 @@ const BODY_LIMIT_BYTES = 64 * 1024;
 const DEFAULT_ALLOWED_ORIGINS = ["https://vipulgote1999.github.io", "http://127.0.0.1:8090", "http://localhost:8090"];
 const todayISO = () => new Date().toISOString().slice(0, 10);
 
-function allowedOrigins() {
+export function allowedOrigins() {
   const fromEnv = (process.env.MCP_ALLOWED_ORIGINS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
   return fromEnv.length > 0 ? fromEnv : DEFAULT_ALLOWED_ORIGINS;
 }
@@ -57,7 +57,7 @@ export async function dispatchWebhook(event) {
   }
 }
 
-function webhookSummary(toolName, result) {
+export function webhookSummary(toolName, result) {
   if (toolName === "check_project") return { findings: Array.isArray(result?.findings) ? result.findings.length : 0 };
   if (toolName === "search_projects") return { count: typeof result?.count === "number" ? result.count : 0 };
   return {};
