@@ -14,12 +14,26 @@
 // honestly reports available:false.
 import { createServer as createHttpServer } from "node:http";
 import { fileURLToPath } from "node:url";
-import { PROJECTS, SNAPSHOT_NOTE, findIn, searchSnapshot } from "../js/registry-data.js";
+import { PROJECTS, SNAPSHOT_NOTE, decodeSnapshotRow, findIn, searchSnapshot } from "../js/registry-data.js";
+import { SNAPSHOT_META, SNAPSHOT_ROWS } from "../js/snapshot-data.js";
 import { runChecks } from "../js/check-engine.js";
 import { listClauses, explainClause } from "../peer/js/clause-data.js";
 
 const PROTOCOL_VERSION = "2025-06-18";
 const todayISO = () => new Date().toISOString().slice(0, 10);
+
+// The site lazy-loads this same generated chunk; a Node server can import it
+// once at startup and answer over the whole shipped snapshot. Curated rows win
+// their regNo (same rule as mergedProjects() in the browser).
+const SNAPSHOT_LIST = (() => {
+  const byReg = new Map(PROJECTS.map((p) => [p.regNo, p]));
+  const label = `AskRera MahaRERA dataset (CC BY 4.0) as of ${SNAPSHOT_META?.asOf ?? "?"}`;
+  for (const tuple of SNAPSHOT_ROWS) {
+    const record = decodeSnapshotRow(tuple, label);
+    if (!byReg.has(record.regNo)) byReg.set(record.regNo, record);
+  }
+  return [...byReg.values()];
+})();
 
 function summary(p) {
   return {
@@ -41,7 +55,7 @@ export const TOOLS = [
       required: ["query"],
     },
     execute: (a) => {
-      const hits = searchSnapshot(PROJECTS, a?.query ?? "");
+      const hits = searchSnapshot(SNAPSHOT_LIST, a?.query ?? "");
       return { count: hits.length, snapshotNote: SNAPSHOT_NOTE, projects: hits.map(summary) };
     },
   },
@@ -54,7 +68,7 @@ export const TOOLS = [
       required: ["regNo"],
     },
     execute: (a) => {
-      const p = findIn(PROJECTS, a?.regNo);
+      const p = findIn(SNAPSHOT_LIST, a?.regNo);
       if (!p) return { ok: false, reason: `No built-in snapshot record matches "${a?.regNo}".` };
       return { ok: true, project: summary(p), checkedOn: todayISO(), findings: runChecks(p, todayISO()) };
     },
