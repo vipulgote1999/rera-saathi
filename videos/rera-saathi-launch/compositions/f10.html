@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <script src="../assets/vendor/gsap.min.js"></script>
+    <style>
+      html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #fdfcf8; }
+      .scene { position: absolute; inset: 0; background: #fdfcf8; font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif; }
+      .text { position: absolute; left: 170px; top: 300px; width: 850px; }
+      .claim { opacity: 0; font-size: 68px; font-weight: 800; color: #093b37; line-height: 1.15; }
+      .surfaces { opacity: 0; margin-top: 44px; font-size: 34px; color: #14201d; }
+      .surfaces .chips { margin-top: 18px; font-size: 30px; color: #5b6b66; }
+      .surfaces .chips span { display: inline-block; background: #e9f4f0; border: 1px solid #dde5e0; border-radius: 999px; padding: 10px 22px; margin-right: 12px; }
+      .phone { position: absolute; right: 230px; top: 118px; width: 410px; height: 844px; border: 12px solid #14201d; border-radius: 46px; overflow: hidden; background: #fff; box-shadow: 0 30px 80px rgba(9,59,55,.25); }
+      .phone img { width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="f10" data-width="1920" data-height="1080">
+      <div class="clip scene" id="scene-f10" data-start="0" data-duration="7" data-track-index="1">
+        <div class="text">
+          <div class="claim">Evidence,<br />not verdicts.</div>
+          <div class="surfaces">
+            Callable by other agents
+            <div class="chips"><span>bridge reads</span><span>A2A card</span><span>WebMCP</span></div>
+          </div>
+        </div>
+        <div class="phone" id="phone"><img src="../assets/android-signed.png" alt="" /></div>
+      </div>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#phone", { opacity: 0, y: 60, scale: 0.94 }, { opacity: 1, y: 0, scale: 1, duration: 0.7, ease: "back.out(1.4)" }, 0.3);
+      tl.fromTo(".claim", { opacity: 0, y: -40 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.in" }, 1.1);
+      tl.fromTo(".surfaces", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6, ease: "power2.out" }, 3.1);
+      tl.to("#phone img", { scale: 1.08, duration: 6.4, ease: "power1.out" }, 0.3);
+      window.__timelines = window.__timelines || {};
+      window.__timelines["f10"] = tl;
+    </script>
+  </body>
+</html>

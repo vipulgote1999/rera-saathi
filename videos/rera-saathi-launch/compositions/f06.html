@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <script src="../assets/vendor/gsap.min.js"></script>
+    <style>
+      html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #fdfcf8; }
+      .scene { position: absolute; inset: 0; background: #fdfcf8; font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif; }
+      .caption-top { position: absolute; left: 180px; top: 110px; opacity: 0; font-size: 48px; font-weight: 800; color: #093b37; }
+      .stage { position: absolute; left: 180px; top: 330px; width: 1560px; transform-origin: 92% 50%; }
+      .tl-label { font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif; font-size: 13.5px; fill: #14201d; }
+      .tl-label-bold { font-weight: 800; }
+      .dot { transform-box: fill-box; transform-origin: center; }
+      .bigcount { position: absolute; left: 0; right: 0; bottom: 150px; text-align: center; opacity: 0; font-size: 84px; font-weight: 800; color: #093b37; }
+      .bigcount .plus { color: #b8860b; }
+      .caption-bot { position: absolute; left: 180px; bottom: 64px; opacity: 0; font-size: 30px; color: #5b6b66; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="f06" data-width="1920" data-height="1080">
+      <div class="clip scene" id="scene-f06" data-start="0" data-duration="10" data-track-index="1">
+        <div class="caption-top">Four months, hidden in the record</div>
+        <div class="stage" id="stage" data-layout-allow-overflow>
+          <svg viewBox="0 0 600 104" width="1560" height="270" aria-label="Timeline from today to revised completion">
+            <line x1="40" y1="16" x2="40" y2="88" stroke="#5b6b66" stroke-width="1.6" stroke-dasharray="4 4" />
+            <text class="tl-label" x="40" y="12" text-anchor="middle">today</text>
+            <path id="baseline" d="M40,52 H560" fill="none" stroke="#0e4f4a" stroke-width="2.4" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" />
+            <path id="amberSeg" d="M542,52 H560" fill="none" stroke="#f5c044" stroke-width="5" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" />
+            <circle class="dot" id="dotOrig" cx="542" cy="52" r="6" fill="#0e4f4a" opacity="0" />
+            <circle class="dot" id="dotRev" cx="560" cy="52" r="6" fill="#093b37" opacity="0" />
+            <text class="tl-label" x="542" y="78" text-anchor="end">Original 2035-12-31</text>
+            <text class="tl-label tl-label-bold" x="560" y="96" text-anchor="end">Revised 2036-04-30</text>
+          </svg>
+        </div>
+        <div class="bigcount" id="bigcount"><span class="plus">+4</span> months</div>
+        <div class="caption-bot">Original → revised completion. The gap is real — and it is small enough to miss.</div>
+      </div>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo(".caption-top", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.55, ease: "power2.out" }, 0.4);
+      tl.fromTo("#baseline", { strokeDashoffset: 100 }, { strokeDashoffset: 0, duration: 1.7, ease: "power2.inOut" }, 0.9);
+      tl.fromTo("#dotOrig", { opacity: 0, scale: 0.2 }, { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(2.5)" }, 2.5);
+      tl.fromTo("#amberSeg", { strokeDashoffset: 100 }, { strokeDashoffset: 0, duration: 0.8, ease: "power2.inOut" }, 2.7);
+      tl.fromTo("#dotRev", { opacity: 0, scale: 0.2 }, { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(2.5)" }, 3.5);
+      tl.to("#stage", { scale: 3.1, duration: 1.8, ease: "power2.inOut" }, 4.6);
+      tl.fromTo("#bigcount", { opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1, duration: 0.5, ease: "back.out(1.8)" }, 5.8);
+      tl.to("#stage", { scale: 1.12, duration: 1.4, ease: "power2.inOut" }, 7.8);
+      tl.to("#bigcount", { opacity: 0, duration: 0.5, ease: "power1.out" }, 8.4);
+      tl.fromTo(".caption-bot", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.55, ease: "power2.out" }, 8.6);
+      window.__timelines = window.__timelines || {};
+      window.__timelines["f06"] = tl;
+    </script>
+  </body>
+</html>

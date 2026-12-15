@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <script src="../assets/vendor/gsap.min.js"></script>
+    <style>
+      html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #fdfcf8; }
+      .scene { position: absolute; inset: 0; background: #fdfcf8; font-family: Palatino, Georgia, serif; }
+      .cam { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; transform-origin: 50% 42%; }
+      .regtext { color: #14201d; font-size: 47px; line-height: 1.55; max-width: 1350px; }
+      .regtext p { margin: 0 0 14px; }
+      .line { opacity: 0; }
+      .hl { position: relative; white-space: nowrap; }
+      .hl i { position: absolute; left: -4px; right: -4px; bottom: -4px; height: 12px; background: #f5c044; transform: scaleX(0); transform-origin: left center; }
+      .stamp { position: absolute; right: 210px; bottom: 230px; opacity: 0; font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif; font-weight: 800; font-size: 46px; letter-spacing: .02em; color: #093b37; background: #fdfcf8; border: 5px solid #f5c044; border-radius: 12px; padding: 14px 28px; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="f01" data-width="1920" data-height="1080">
+      <div class="clip scene" id="scene-f01" data-start="0" data-duration="6" data-track-index="1">
+        <div class="cam">
+          <div class="regtext">
+            <p class="line">Project Details&nbsp;·&nbsp;Registration Number : P52100080148</p>
+            <p class="line">Proposed Completion Date (Original)&nbsp;&nbsp;<span class="hl">31/12/2035<i></i></span></p>
+            <p class="line">Proposed Completion Date (Revised)&nbsp;&nbsp;<span class="hl">30/04/2036<i></i></span></p>
+          </div>
+          <div class="stamp">4 months</div>
+        </div>
+      </div>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo(".cam", { scale: 1.34 }, { scale: 1.12, duration: 6, ease: "power1.out" }, 0);
+      tl.fromTo(".line", { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: 0.6, stagger: 0.55, ease: "power2.out" }, 0.05);
+      tl.fromTo(".hl i", { scaleX: 0 }, { scaleX: 1, duration: 0.7, stagger: 0.5, ease: "power2.inOut" }, 2.1);
+      tl.fromTo(".stamp", { opacity: 0, scale: 1.7, rotation: -14 }, { opacity: 1, scale: 1, rotation: -5, duration: 0.45, ease: "back.out(2.2)" }, 3.5);
+      window.__timelines = window.__timelines || {};
+      window.__timelines["f01"] = tl;
+    </script>
+  </body>
+</html>

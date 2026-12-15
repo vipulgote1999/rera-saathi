@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <script src="../assets/vendor/gsap.min.js"></script>
+    <style>
+      html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #fdfcf8; }
+      .scene { position: absolute; inset: 0; background: #fdfcf8; font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif; }
+      .caption-top { position: absolute; left: 210px; top: 64px; opacity: 0; font-size: 46px; font-weight: 800; color: #093b37; z-index: 3; }
+      .plate { position: absolute; left: 210px; top: 150px; width: 1500px; border-radius: 14px; border: 1px solid #dde5e0; }
+      .seal-btn { position: absolute; left: 210px; bottom: 110px; background: #0e4f4a; color: #fff; font-size: 30px; font-weight: 700; border-radius: 10px; padding: 20px 30px; }
+      .receipt { position: absolute; right: 170px; bottom: 96px; width: 780px; opacity: 0; background: #fff; border: 2px solid #0e4f4a; border-radius: 14px; padding: 28px 34px; box-shadow: 0 22px 60px rgba(9,59,55,.22); }
+      .receipt .t { font-size: 34px; font-weight: 800; color: #093b37; margin-bottom: 14px; }
+      .receipt .r { font-size: 25px; color: #14201d; margin: 7px 0; }
+      .receipt .r .k { color: #5b6b66; }
+      .receipt .hash { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 23px; word-break: break-all; color: #093b37; }
+      .cursor { position: absolute; left: 0; top: 0; width: 56px; height: 56px; z-index: 5; }
+      .ripple { position: absolute; left: 475px; top: 885px; width: 90px; height: 90px; border: 4px solid #0e4f4a; border-radius: 50%; opacity: 0; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="f08" data-width="1920" data-height="1080">
+      <div class="clip scene" id="scene-f08" data-start="0" data-duration="6" data-track-index="1">
+        <img class="plate" src="../assets/plates/check-findings.png" alt="" />
+        <div class="caption-top">Sealed, tamper-evident</div>
+        <div class="seal-btn" id="sealBtn">Seal this check as a receipt</div>
+        <div class="ripple" id="ripple"></div>
+        <div class="receipt" id="receiptCard">
+          <div class="t">Sealed check receipt</div>
+          <div class="r"><span class="k">Project</span> &nbsp;P52100080148 · K K Tathastu</div>
+          <div class="r"><span class="k">Findings sealed</span> &nbsp;completion_extended (+4 months)</div>
+          <div class="r"><span class="k">SHA-256</span> &nbsp;<span class="hash">2586bee30185ced4b0eb29fbf2ea84010f600aae5ed615a30ff61ec03bea52f8</span></div>
+          <div class="r"><span class="k">Previous</span> &nbsp;— chain start · <span class="k">Sealed</span> 2026-12-15</div>
+        </div>
+        <div class="cursor" id="cursor">
+          <svg viewBox="0 0 56 56" width="56" height="56"><path d="M8 4 L48 28 L29 33 L37 52 L28 56 L20 37 L8 48 Z" fill="#14201d" stroke="#fdfcf8" stroke-width="3"/></svg>
+        </div>
+      </div>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo(".caption-top", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, 0.4);
+      tl.fromTo("#cursor", { x: 1750, y: 980 }, { x: 520, y: 915, duration: 1.1, ease: "power2.inOut" }, 0.9);
+      tl.fromTo("#ripple", { opacity: 0.9, scale: 0.3 }, { opacity: 0, scale: 1.5, duration: 0.55, ease: "power2.out", immediateRender: false }, 2.05);
+      tl.fromTo("#receiptCard", { opacity: 0, scale: 0.82, y: 30 }, { opacity: 1, scale: 1, y: 0, duration: 0.6, ease: "back.out(1.6)" }, 2.3);
+      tl.to("#cursor", { x: 1150, y: 700, duration: 0.9, ease: "power2.inOut" }, 3.2);
+      window.__timelines = window.__timelines || {};
+      window.__timelines["f08"] = tl;
+    </script>
+  </body>
+</html>

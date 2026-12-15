@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <script src="../assets/vendor/gsap.min.js"></script>
+    <style>
+      html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #fdfcf8; }
+      .scene { position: absolute; inset: 0; background: #fdfcf8; font-family: Palatino, Georgia, serif; }
+      .cam { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; transform-origin: 50% 42%; }
+      .regtext { color: #14201d; font-size: 42px; line-height: 1.5; width: 1500px; }
+      .regtext p { margin: 0 0 10px; }
+      .hl { position: relative; white-space: nowrap; }
+      .hl i { position: absolute; left: -4px; right: -4px; bottom: -4px; height: 11px; background: #f5c044; }
+      .caption { position: absolute; left: 110px; bottom: 84px; opacity: 0; font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif; font-size: 40px; font-weight: 700; color: #0e4f4a; background: #fdfcf8; border: 1px solid #dde5e0; border-radius: 14px; padding: 18px 28px; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="f02" data-width="1920" data-height="1080">
+      <div class="clip scene" id="scene-f02" data-start="0" data-duration="5" data-track-index="1">
+        <div class="cam">
+          <div class="regtext">
+            <p>Project Details&nbsp;·&nbsp;Registration Number : P52100080148&nbsp;&nbsp;Date of Registration : 02/05/2025</p>
+            <p>Project Status&nbsp;<strong>Active</strong>&nbsp;&nbsp;Project Name&nbsp;K K TATHASTU</p>
+            <p>District&nbsp;Pune&nbsp;&nbsp;Village&nbsp;Moshi&nbsp;&nbsp;Taluka&nbsp;Haveli</p>
+            <p>Total Land Area of Approved Layout (Sq. Mts.)&nbsp;25412</p>
+            <p>Proposed Completion Date (Original)&nbsp;&nbsp;<span class="hl">31/12/2035<i></i></span></p>
+            <p>Proposed Completion Date (Revised)&nbsp;&nbsp;<span class="hl">30/04/2036<i></i></span></p>
+            <p>Quarterly Update Filing Status :</p>
+            <p>Approved Plan Number :</p>
+            <p>Commencement Certificate :</p>
+          </div>
+        </div>
+        <div class="caption">Two dates, three screens apart</div>
+      </div>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo(".cam", { scale: 1.12 }, { scale: 0.55, duration: 5, ease: "power2.out" }, 0);
+      tl.fromTo(".caption", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6, ease: "power2.out" }, 2.6);
+      window.__timelines = window.__timelines || {};
+      window.__timelines["f02"] = tl;
+    </script>
+  </body>
+</html>

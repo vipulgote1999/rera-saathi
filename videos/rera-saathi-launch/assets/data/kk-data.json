@@ -1,0 +1,37 @@
+{
+  "findings": [
+    {
+      "code": "completion_extended",
+      "severity": "note",
+      "title": "Proposed completion date was extended",
+      "evidence": {
+        "original": "2035-12-31",
+        "revised": "2036-04-30",
+        "monthsAdded": 4
+      },
+      "source": "MahaRERA public project page P52100080148"
+    }
+  ],
+  "questions": [
+    {
+      "code": "completion_extended",
+      "text": "For K K Tathastu (P52100080148), the proposed completion moved from 2035-12-31 to 2036-04-30. What is the reason recorded for this extension, and does my agreement's possession clause change with it?"
+    },
+    {
+      "code": "documents_request",
+      "text": "For K K Tathastu (P52100080148), will you share the Commencement Certificate, approved plan number, and the latest quarterly update filed on the MahaRERA portal?"
+    }
+  ],
+  "receipt": {
+    "payload": {
+      "regNo": "P52100080148",
+      "checkedOn": "2026-12-15",
+      "findings": [
+        "completion_extended"
+      ]
+    },
+    "prevHash": null,
+    "hash": "2586bee30185ced4b0eb29fbf2ea84010f600aae5ed615a30ff61ec03bea52f8",
+    "sealedOn": "2026-12-15"
+  }
+}
