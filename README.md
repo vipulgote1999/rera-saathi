@@ -12,6 +12,9 @@ extension, an overdue possession date, or a non-Active status before signing. RE
 
 - **Finds** a project in a labelled snapshot of public registry records — or parses registry
   text you paste, locally in your tab (nothing is uploaded; unknown fields stay unknown).
+  The snapshot holds 35,180 projects across Pune, Thane, Mumbai Suburban, Raigarh and
+  Nashik (AskRera MahaRERA dataset, CC BY 4.0), refreshed by a scheduled GitHub Actions
+  workflow every three days (sha-pinned; no-op when the dataset is unchanged).
 - **Checks** it with deterministic code: completion extension (months added), overdue /
   within-12-months possession, registration age, penalty-on-record, status notes. Every
   finding is an evidence row with values and source. **No score, no verdict.**
@@ -31,7 +34,10 @@ extension, an overdue possession date, or a non-Active status before signing. RE
   are never shared. An A2A Agent Card is published at `/.well-known/agent-card.json`.
   The same reads are also exposed as browser-native **WebMCP** tools when the browser
   supports them (`js/webmcp.js`, no-op otherwise) and via a zero-dependency **MCP server**
-  in `mcp/` (deploy steps in `mcp/README.md`; honestly `available:false` until hosted).
+  in `mcp/` with a Vercel serverless adapter in `api/` (one `npx vercel login` + deploy
+  from live; honestly `available:false` until that endpoint verifiably answers — steps in
+  `mcp/README.md`). The hosted server also supports opt-in HMAC-signed outbound webhooks
+  on tool calls (`WEBHOOK_URL`/`WEBHOOK_SECRET` env; inert when unset).
   Header chrome localises to **English / हिंदी / मराठी**; a fingerprint widget hashes the
   published manifest + network in-browser for integrity pinning.
 - **Has an Android companion** (`android/`): a WebView shell with native navigation and
@@ -72,6 +78,9 @@ Android flow on an emulator after `./gradlew assembleDebug` in `android/`
 | `runtime/` | Official nsDeploy browser runtime, copied unchanged (Apache-2.0, see `runtime/LICENSE.txt`) |
 | `bridge/` | Action bridge sharing snapshot reads with calling sites |
 | `peer/` | Clause Desk peer site (own manifest/network/runtime/bridge) |
+| `mcp/`, `api/` | Zero-dep MCP server + Vercel serverless adapter (same `handleRpc`; opt-in outbound webhooks) |
+| `videos/rera-saathi-launch/` | HyperFrames product film source (74 s, "Four Months"); MP4 is gitignored — see its `REVIEW.md` for provenance + sha256 |
+| `.github/workflows/refresh-data.yml` | Scheduled snapshot refresh every 3 days (sha-gated, tests before commit) |
 | `android/` | Kotlin WebView companion app |
 | `tests/`, `maestro/` | `node:test` suites; Maestro web + Android flows |
 | `tools/` (official) | Official build/serve/check scripts, copied unchanged |
@@ -94,6 +103,9 @@ Android flow on an emulator after `./gradlew assembleDebug` in `android/`
 ## Data honesty
 
 One snapshot record (KK Tathastu, P52100080148) reproduces facts from its public
-MahaRERA page. Other built-in rows are labelled **DEMO**. Verify anything that matters
+MahaRERA page. Other built-in rows are labelled **DEMO**. The expanded snapshot is
+regenerated from the AskRera CC BY 4.0 dataset by a sha-pinned scheduled workflow
+(every three days; never by scraping MahaRERA) — `tools/fetch-snapshot.mjs` +
+`tools/snapshot-csv.sha256` reproduce it. Verify anything that matters
 at [maharera.maha.gov.in](https://maharera.maha.gov.in/). This site gives general
 information, not legal advice.
