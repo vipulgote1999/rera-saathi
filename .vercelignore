@@ -1,0 +1,9 @@
+# Keep Vercel uploads lean: the deployment serves the MCP function
+# (api/mcp.mjs) plus an incidental static duplicate of the site.
+# The 19.7 MB film MP4 and build/capture bulk stay out of uploads.
+videos/**/renders/*.mp4
+videos/**/screenshots/
+videos/**/.hyperframes/
+android/**/build/
+.github/
+.superpowers/
