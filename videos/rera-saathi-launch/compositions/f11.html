@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <script src="../assets/vendor/gsap.min.js"></script>
+    <style>
+      html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #093b37; }
+      .scene { position: absolute; inset: 0; background: #093b37; font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif; }
+      .lockup { position: absolute; left: 50%; top: 300px; transform: translateX(-50%); display: flex; align-items: center; gap: 36px; }
+      .mark { width: 150px; height: 150px; display: block; }
+      .wordmark { font-size: 92px; font-weight: 800; color: #fdfcf8; letter-spacing: -0.01em; clip-path: inset(0 100% 0 0); white-space: nowrap; }
+      .url { position: absolute; left: 0; right: 0; top: 560px; text-align: center; opacity: 0; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 36px; color: #f5c044; }
+      .tagline { position: absolute; left: 0; right: 0; top: 640px; text-align: center; opacity: 0; font-size: 42px; font-weight: 700; color: #fdfcf8; }
+      .cursor { position: absolute; left: 0; top: 0; width: 56px; height: 56px; z-index: 5; }
+      .ripple { position: absolute; left: 672px; top: 320px; width: 110px; height: 110px; border: 4px solid #f5c044; border-radius: 50%; opacity: 0; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="f11" data-width="1920" data-height="1080">
+      <div class="clip scene" id="scene-f11" data-start="0" data-duration="6" data-track-index="1">
+        <div class="lockup">
+          <img class="mark" id="mark" src="../assets/favicon.svg" alt="RERA Saathi mark" />
+          <div class="wordmark" id="wordmark">RERA Saathi</div>
+        </div>
+        <div class="ripple" id="ripple"></div>
+        <div class="url">vipulgote1999.github.io/rera-saathi</div>
+        <div class="tagline">Check before you book.</div>
+        <div class="cursor" id="cursor">
+          <svg viewBox="0 0 56 56" width="56" height="56"><path d="M8 4 L48 28 L29 33 L37 52 L28 56 L20 37 L8 48 Z" fill="#fdfcf8" stroke="#093b37" stroke-width="3"/></svg>
+        </div>
+      </div>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#mark", { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.5, ease: "back.out(1.8)" }, 0.2);
+      tl.fromTo("#cursor", { x: 1750, y: 980 }, { x: 760, y: 420, duration: 0.8, ease: "power2.out" }, 0.3);
+      tl.fromTo("#ripple", { opacity: 0.95, scale: 0.3 }, { opacity: 0, scale: 1.6, duration: 0.6, ease: "power2.out", immediateRender: false }, 1.15);
+      tl.to("#mark", { scale: 1.06, duration: 0.18, yoyo: true, repeat: 1, ease: "power2.out" }, 1.15);
+      tl.to("#wordmark", { clipPath: "inset(0 0% 0 0)", duration: 0.9, ease: "power3.inOut" }, 1.5);
+      tl.fromTo(".url", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, 2.7);
+      tl.fromTo(".tagline", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, 3.3);
+      window.__timelines = window.__timelines || {};
+      window.__timelines["f11"] = tl;
+    </script>
+  </body>
+</html>
