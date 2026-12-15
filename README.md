@@ -34,9 +34,9 @@ extension, an overdue possession date, or a non-Active status before signing. RE
   are never shared. An A2A Agent Card is published at `/.well-known/agent-card.json`.
   The same reads are also exposed as browser-native **WebMCP** tools when the browser
   supports them (`js/webmcp.js`, no-op otherwise) and via a zero-dependency **MCP server**
-  in `mcp/` with a Vercel serverless adapter in `api/` (one `npx vercel login` + deploy
-  from live; honestly `available:false` until that endpoint verifiably answers — steps in
-  `mcp/README.md`). The hosted server also supports opt-in HMAC-signed outbound webhooks
+  in `mcp/` with a Vercel serverless adapter in `api/`, **live** at
+  `https://open-agentic-web-rera.vercel.app/mcp` (verified tools/list + calls; redeploy
+  with `npx vercel --prod` after server changes — steps in `mcp/README.md`). The hosted server also supports opt-in HMAC-signed outbound webhooks
   on tool calls (`WEBHOOK_URL`/`WEBHOOK_SECRET` env; inert when unset).
   Header chrome localises to **English / हिंदी / मराठी**; a fingerprint widget hashes the
   published manifest + network in-browser for integrity pinning.
