@@ -45,6 +45,19 @@ test("sealing with no findings is refused", async () => {
   );
 });
 
+test("exported JSON string round-trips through parse + verify (paste-a-receipt path)", async () => {
+  const r1 = await sealReceipt(payload, null, sha256);
+  const exported = JSON.stringify([r1], null, 2);
+  const parsed = JSON.parse(exported);
+  const v = await verifyChain(parsed, sha256);
+  assert.equal(v.ok, true);
+  assert.equal(v.checked, 1);
+  const tampered = JSON.parse(exported);
+  tampered[0].payload.findings[0].evidence.monthsAdded = 5;
+  const bad = await verifyChain(tampered, sha256);
+  assert.equal(bad.ok, false);
+});
+
 test("canonical JSON is key-order independent", () => {
   assert.equal(
     canonical({ b: 1, a: { d: 4, c: 3 } }),
