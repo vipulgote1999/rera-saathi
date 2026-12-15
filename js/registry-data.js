@@ -205,6 +205,31 @@ export function mergedProjects(extra = []) {
   return [...byReg.values()];
 }
 
+/**
+ * Scenario presets for the one-click example chips, resolved from the given
+ * project list (never hard-coded regNos except the KK example). A preset
+ * whose predicate matches nothing is omitted — chips are never fabricated.
+ * Presets may share a regNo (one project can show two finding kinds).
+ */
+export function findExampleProjects(list, today) {
+  const records = Array.isArray(list) ? list : [];
+  const presets = [];
+  const kk = records.find((p) => p.regNo === "P52100080148");
+  if (kk) presets.push({ id: "kk", regNo: kk.regNo });
+  const extended = records.find(
+    (p) =>
+      p.completionOriginal &&
+      p.completionRevised &&
+      Date.parse(p.completionRevised) - Date.parse(p.completionOriginal) >= 365 * 86400000,
+  );
+  if (extended) presets.push({ id: "extended", regNo: extended.regNo });
+  const overdue = records.find((p) => p.completionRevised && p.completionRevised < today);
+  if (overdue) presets.push({ id: "overdue", regNo: overdue.regNo });
+  const penalty = records.find((p) => p.penaltyOnRecord === true);
+  if (penalty) presets.push({ id: "penalty", regNo: penalty.regNo });
+  return presets;
+}
+
 /** Search the snapshot by free text (name, locality, district, regNo). */
 export function searchSnapshot(list, text) {
   const q = String(text ?? "").trim().toLowerCase();
