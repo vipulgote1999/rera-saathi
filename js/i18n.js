@@ -59,6 +59,12 @@ export const STRINGS = {
     "flow.b3": "Agent explains",
     "flow.caption": "Pasted documents never leave this tab; the peer Clause Desk receives only the clause topic.",
     "locality.heading": "Locality pulse",
+    "verify.heading": "Verify a receipt",
+    "verify.lead": "Paste a receipt JSON exported from any browser — verification runs locally in this tab.",
+    "verify.label": "Receipt JSON",
+    "verify.button": "Verify receipt",
+    "verify.honesty": "Hash-chain tamper-evidence — anyone can verify; this is not a signature.",
+    "judges.heading": "For judges & developers:",
   },
   hi: {
     "nav.check": "प्रोजेक्ट जांचें",
@@ -108,6 +114,12 @@ export const STRINGS = {
     "flow.b3": "एजेंट समझाता है",
     "flow.caption": "पेस्ट किए दस्तावेज़ इस टैब से बाहर नहीं जाते; सहकर्मी Clause Desk को केवल विषय जाता है।",
     "locality.heading": "इलाक़ा पल्स",
+    "verify.heading": "रसीद सत्यापित करें",
+    "verify.lead": "किसी भी ब्राउज़र से निर्यातित रसीद JSON पेस्ट करें — सत्यापन इस टैब में स्थानीय रूप से चलता है।",
+    "verify.label": "रसीद JSON",
+    "verify.button": "रसीद जांचें",
+    "verify.honesty": "हैश-श्रृंखला छेड़छाड़-प्रमाण — कोई भी सत्यापित कर सकता है; यह हस्ताक्षर नहीं है।",
+    "judges.heading": "न्यायाधीशों और डेवलपर्स के लिए:",
   },
   mr: {
     "nav.check": "प्रकल्प तपासा",
@@ -157,6 +169,12 @@ export const STRINGS = {
     "flow.b3": "एजंट समजावतो",
     "flow.caption": "पेस्ट केलेली कागदपत्रे या टॅबबाहेर जात नाहीत; Clause Desk ला फक्त विषय जातो.",
     "locality.heading": "स्थानिक पल्स",
+    "verify.heading": "पावती तपासा",
+    "verify.lead": "कोणत्याही ब्राउझरमधून निर्यात केलेले पावती JSON पेस्ट करा — पडताळणी या टॅबमध्ये स्थानिकपणे चालते.",
+    "verify.label": "पावती JSON",
+    "verify.button": "पावती तपासा",
+    "verify.honesty": "हॅश-साखळी छेडछाड-पुरावा — कोणीही तपासू शकतो; हे स्वाक्षरी नाही.",
+    "judges.heading": "परीक्षकांसाठी व विकसकांसाठी:",
   },
 };
 
