@@ -44,6 +44,11 @@ export const STRINGS = {
     "chip.extended": "Extended completion",
     "chip.overdue": "Overdue possession",
     "chip.penalty": "Penalty on record",
+    "hero.statBefore": "In the shipped snapshot,",
+    "hero.statOf": "of",
+    "hero.statProjects": "projects had their completion date revised — median shift of +",
+    "hero.statMonths": "months.",
+    "hero.statSource": "Source: AskRera MahaRERA dataset (CC BY 4.0), as of",
   },
   hi: {
     "nav.check": "प्रोजेक्ट जांचें",
@@ -78,6 +83,11 @@ export const STRINGS = {
     "chip.extended": "बढ़ी हुई पूर्णता तिथि",
     "chip.overdue": "समय बीता कब्ज़ा",
     "chip.penalty": "रिकॉर्ड पर जुर्माना",
+    "hero.statBefore": "शिप किए गए स्नैपशॉट में,",
+    "hero.statOf": "में से",
+    "hero.statProjects": "प्रोजेक्टों की पूर्णता तिथि संशोधित हुई — माध्यिका बदलाव +",
+    "hero.statMonths": "माह।",
+    "hero.statSource": "स्रोत: AskRera MahaRERA डेटासेट (CC BY 4.0), दिनांक",
   },
   mr: {
     "nav.check": "प्रकल्प तपासा",
@@ -112,6 +122,11 @@ export const STRINGS = {
     "chip.extended": "वाढवलेली पूर्णता तारीख",
     "chip.overdue": "मुदत उलटलेला ताबा",
     "chip.penalty": "नोंदीवर दंड",
+    "hero.statBefore": "शिप केलेल्या स्नॅपशॉटमध्ये,",
+    "hero.statOf": "पैकी",
+    "hero.statProjects": "प्रकल्पांची पूर्णता तारीख सुधारली — मध्यक बदल +",
+    "hero.statMonths": "महिने.",
+    "hero.statSource": "स्रोत: AskRera MahaRERA डेटासेट (CC BY 4.0), दिनांक",
   },
 };
 
